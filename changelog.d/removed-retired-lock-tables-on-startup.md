@@ -1,0 +1,1 @@
+- The next process to open the vault drops the retired `tax_locks`, `tax_unlock_challenges` and `tax_verifications` tables (count, then `DROP TABLE IF EXISTS`). They were left in place by the sign-in refactor; once gone, the drop is a no-op.
