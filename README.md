@@ -183,31 +183,6 @@ The domain schema is created automatically the first time the vault is used.
 
 Part of the [DPYC&trade; Social Contract](https://github.com/lonniev/dpyc-community) &mdash; a network of monetized MCP services where AI agents pay for what they use via Bitcoin Lightning.
 
-### Other Operators in the Network
-
-| Repo | What it does |
-|----------|-------------|
-| [tollbooth-dpyc](https://github.com/lonniev/tollbooth-dpyc) | Shared Python SDK &mdash; vault, auth, pricing, Lightning, Nostr identity |
-| [dpyc-community](https://github.com/lonniev/dpyc-community) | Governance registry &mdash; membership, advisories, threat model |
-| [dpyc-oracle](https://github.com/lonniev/dpyc-oracle) | Community concierge &mdash; free onboarding and member lookup |
-| [tollbooth-authority](https://github.com/lonniev/tollbooth-authority) | Certification backbone &mdash; Schnorr-signed certificates |
-| [tollbooth-sample](https://github.com/lonniev/tollbooth-sample) | Sample Operator (canonical template) &mdash; weather stats reference |
-| [tollbooth-pricing-studio](https://github.com/lonniev/tollbooth-pricing-studio) | iOS pricing-model editor / operator console |
-| [cypher-mcp](https://github.com/lonniev/cypher-mcp) | Monetized graph answers &mdash; named Cypher templates over Neo4j/AuraDB |
-| [schwab-mcp](https://github.com/lonniev/schwab-mcp) | Charles Schwab brokerage data &mdash; positions, quotes, options, orders |
-| [thebrain-mcp](https://github.com/lonniev/thebrain-mcp) | TheBrain knowledge graph &mdash; thoughts, links, attachments |
-| [excalibur-mcp](https://github.com/lonniev/excalibur-mcp) | X (Twitter) posting &mdash; social media automation with OAuth2 |
-| [optionality-mcp](https://github.com/lonniev/optionality-mcp) | Options-trading practice game |
-| [goodearth-mcp](https://github.com/lonniev/goodearth-mcp) | Region-scoped climate analytics for small farms |
-| [beesknees-mcp](https://github.com/lonniev/beesknees-mcp) | The Bee's Knees &mdash; a multiplayer race to the queen |
-| [roastify-mcp](https://github.com/lonniev/roastify-mcp) | Roastify coffee catalog and packaging artwork |
-| [ChartRemotely-mcp](https://github.com/lonniev/ChartRemotely-mcp) | Puts a security on a desktop chart remotely |
-| [tollbooth-web](https://github.com/lonniev/tollbooth-web) | Shared browser SDK for operator front ends |
-| [tollbooth-oauth2-collector](https://github.com/lonniev/tollbooth-oauth2-collector) | OAuth2 callback handler &mdash; advocate service |
-| [tollbooth-shortlinks](https://github.com/lonniev/tollbooth-shortlinks) | URL shortener utility |
-
----
-
 <!-- dpyc-family -->
 ## Part of Tollbooth DPYC™
 
