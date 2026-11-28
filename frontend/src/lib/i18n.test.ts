@@ -29,7 +29,6 @@ test("a count picks its plural in English", async () => {
   await registerTaxSort();
   assert.equal(translate("views.common.transactions", { count: 1 }, WORDS), "1 transaction");
   assert.equal(translate("views.common.transactions", { count: 3 }, WORDS), "3 transactions");
-  assert.equal(translate("views.settings.minutes", { count: 15 }, WORDS), "15 minutes");
 });
 
 test("the privacy policy keeps its Markdown links in every language", async () => {

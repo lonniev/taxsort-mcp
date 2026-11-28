@@ -28,7 +28,6 @@ from tollbooth.tool_identity import (
     REPLACES,
     STANDARD_IDENTITIES,
     WRITES,
-    ToolBehavior,
     ToolIdentity,
     capability_uuid,
 )
@@ -59,10 +58,18 @@ mcp = FastMCP(
     instructions=(
         "TaxSort MCP — Personal tax transaction storage, monetized "
         "via Tollbooth DPYC Bitcoin Lightning micropayments.\n\n"
-        "## Onboarding\n"
-        "1. Call taxsort_request_npub_proof(patron_npub=...) to start identity verification\n"
-        "2. Reply to the Nostr DM with any passphrase to prove npub ownership\n"
-        "3. Call taxsort_receive_npub_proof(patron_npub=...) to complete verification\n\n"
+        "## Sign in\n"
+        "1. Ask the patron for their Nostr npub (npub1…). Never ask for an nsec.\n"
+        "2. taxsort_request_npub_proof(patron_npub=…) sends them a Nostr DM. "
+        "Tell them to reply to it from their Nostr client, naming how long to "
+        "be remembered (e.g. 2h, 1d, 30d; 2 hours if they name nothing, 90 days "
+        "at most), then call taxsort_receive_npub_proof(patron_npub=…, nonce=…) "
+        "once with the nonce the request returned. Your connection then holds "
+        "the npub: pass only npub on every call after that.\n"
+        "3. The sign-in times out when that duration runs out: calls then answer "
+        "proof_required or proof_invalid, and the patron signs in again the same "
+        "way. taxsort_check_proof_status says whether, and until when, the "
+        "connection holds the npub. There is no separate unlock step.\n\n"
         "## Workflow\n"
         "1. taxsort_create_session() → get a session_id\n"
         "2. taxsort_import_csv(session_id, content, filename) → parse and store raw transactions\n"
@@ -70,7 +77,7 @@ mcp = FastMCP(
         "4. taxsort_save_classifications(session_id, classifications=[...]) → write back AI/manual results\n"
         "5. taxsort_get_transactions(session_id) → review classified results\n"
         "6. taxsort_get_summary(session_id, group_by='taxline') → IRS line totals\n"
-        "8. taxsort_create_share_token(session_id) → share with spouse\n\n"
+        "7. taxsort_create_share_token(session_id) → share with spouse\n\n"
         "## Pricing\n"
         "Tool prices are set dynamically by the operator's pricing model. "
         "Use `taxsort_check_price` to preview costs."
@@ -82,7 +89,6 @@ mcp = FastMCP(
 # ---------------------------------------------------------------------------
 
 # Frozen UUIDs — declared once at tool birth and never changed.
-VERIFY_PASSPHRASE_UUID           = "4e7acfb3-5aee-5046-a882-34730889f0dc"
 CREATE_SESSION_UUID              = "9f641066-b0f2-5242-8f96-df7331460bcb"
 GET_SESSION_UUID                 = "0b99a03b-62d6-5257-bb85-9e465b70c5e2"
 LIST_SESSIONS_UUID               = "f418b6e2-49c3-5297-ab2c-113f8ac0149c"
@@ -109,8 +115,6 @@ GET_CUSTOM_CATEGORIES_UUID       = "918f91b0-03ef-5ea2-ab67-34467b053057"
 SAVE_CUSTOM_CATEGORY_UUID        = "7e3223c9-8f57-5c8d-8bc5-1cb2d32244e3"
 DELETE_CUSTOM_CATEGORY_UUID      = "bc859a2c-4fef-54da-b0e1-45183a939caf"
 CREATE_SHARE_TOKEN_UUID          = "9c250ace-7ea9-5495-93d4-df9c263746d3"
-REQUEST_UNLOCK_UUID              = "9c49b16d-304c-547c-9738-544be684a29d"
-CHECK_UNLOCK_UUID                = "0a31531a-0bac-5944-ae0b-686f50d03bb0"
 GET_GITHUB_TOKEN_UUID            = "5532f9d6-a465-5f12-a189-896854f1db68"
 CREATE_FEEDBACK_ISSUE_UUID       = "e9f51d15-a08d-5353-ae04-b508af25572c"
 LIST_FEEDBACK_ISSUES_UUID        = "25e01f2e-2cad-5c33-aa5e-dd363d2074b7"
@@ -122,12 +126,7 @@ ASK_ADVISOR_UUID                 = "83ad6409-187e-5bb0-acc3-90b7f25c61d1"
 ASK_TAX_RESEARCHER_UUID          = "5b16a8c1-59c9-554d-bcbe-4ade16eac755"
 
 
-# request_unlock sends a Nostr DM and starts a fresh challenge, replacing any
-# earlier one; each call sends another DM.
-_SENDS_UNLOCK_DM = ToolBehavior(read_only=False, destructive=True, idempotent=False, open_world=True)
-
 _DOMAIN_TOOLS = [
-    ToolIdentity(tool_id=VERIFY_PASSPHRASE_UUID, capability="verify_passphrase", category="free", title="Verify a passphrase", behavior=READS, intent="Verify passphrase for timeout unlock"),
     ToolIdentity(tool_id=CREATE_SESSION_UUID, capability="create_session", category="free", title="Create a session", behavior=CREATES, intent="Create a tax session"),
     ToolIdentity(tool_id=GET_SESSION_UUID, capability="get_session", category="free", title="Get a session", behavior=READS, intent="Get session details"),
     ToolIdentity(tool_id=LIST_SESSIONS_UUID, capability="list_sessions", category="free", title="List sessions", behavior=READS, intent="List patron sessions"),
@@ -154,8 +153,6 @@ _DOMAIN_TOOLS = [
     ToolIdentity(tool_id=SAVE_CUSTOM_CATEGORY_UUID, capability="save_custom_category", category="free", title="Add a custom category", behavior=WRITES, intent="Add a custom category/subcategory"),
     ToolIdentity(tool_id=DELETE_CUSTOM_CATEGORY_UUID, capability="delete_custom_category", category="free", title="Delete a custom category", behavior=DELETES, intent="Delete a custom category"),
     ToolIdentity(tool_id=CREATE_SHARE_TOKEN_UUID, capability="create_share_token", category="free", title="Create a share token", behavior=CREATES, intent="Create a session share token"),
-    ToolIdentity(tool_id=REQUEST_UNLOCK_UUID, capability="request_unlock", category="free", title="Request a session unlock", behavior=_SENDS_UNLOCK_DM, intent="Request session unlock via Secure Courier"),
-    ToolIdentity(tool_id=CHECK_UNLOCK_UUID, capability="check_unlock", category="free", title="Check a session unlock", behavior=WRITES, intent="Check if session unlock was approved"),
     ToolIdentity(tool_id=GET_GITHUB_TOKEN_UUID, capability="get_github_token", category="free", title="Get the GitHub token", behavior=READS, intent="Get GitHub token for issue reporting"),
     ToolIdentity(tool_id=CREATE_FEEDBACK_ISSUE_UUID, capability="create_feedback_issue", category="free", title="Send feedback", behavior=CREATES_REMOTE, intent="Create a GitHub issue for feedback"),
     ToolIdentity(tool_id=LIST_FEEDBACK_ISSUES_UUID, capability="list_feedback_issues", category="free", title="List my feedback", behavior=READS_REMOTE, intent="List feedback issues for this patron"),
@@ -168,13 +165,6 @@ _DOMAIN_TOOLS = [
 ]
 
 TOOL_REGISTRY: dict[str, ToolIdentity] = {ti.tool_id: ti for ti in _DOMAIN_TOOLS}
-
-
-async def _on_npub_proven(npub: str, payload: dict) -> None:
-    """Store passphrase hash after npub ownership is proven."""
-    from tools.verification import store_verification
-    passphrase = payload.get("passphrase", "verified")
-    await store_verification(npub, passphrase or "verified")
 
 
 # ---------------------------------------------------------------------------
@@ -217,13 +207,6 @@ runtime = OperatorRuntime(
     ),
     service_name="TaxSort MCP",
     credential_validator=_validate_taxsort_creds,
-    npub_proof_field="passphrase",
-    npub_proof_greeting=(
-        "Hi \u2014 I'm TaxSort MCP. To verify you own this npub and "
-        "protect your tax data, please reply with any passphrase. "
-        "Your response will be encrypted and signed by your Nostr key."
-    ),
-    on_npub_proven=_on_npub_proven,
     # Connections authenticate as holders: each npub proven through one stays
     # with it, so tool calls pass only the npub.
     holder_auth_url="https://taxsort-mcp.fastmcp.app",
@@ -245,28 +228,6 @@ tool = register_standard_tools(
 # Domain-specific MCP tools
 # ---------------------------------------------------------------------------
 # Domain schema is created lazily on first vault access (see db/neon.py).
-
-
-# ── Verification ──────────────────────────────────────────────────────────
-# npub ownership proof is handled by the wheel's standard
-# request_npub_proof / receive_npub_proof tools. The on_npub_proven
-# callback above stores the passphrase hash for domain use.
-
-@tool
-@runtime.paid_tool(capability_uuid("verify_passphrase"))
-async def verify_passphrase(
-    passphrase: str,
-    npub: PatronNpub = "",
-) -> dict[str, Any]:
-    """Verify a passphrase to unlock a timed-out session.
-
-    Compares the passphrase against the hash stored when this npub was proven.
-
-    Args:
-        passphrase: The passphrase the patron replied with when proving this npub, exactly as typed.
-    """
-    from tools.verification import verify_passphrase as _verify
-    return await _verify(npub=npub, passphrase=passphrase)
 
 
 # ── Sessions ──────────────────────────────────────────────────────────────
@@ -1022,62 +983,6 @@ async def ask_tax_researcher(
     from tools.advisors import ask_tax_researcher as _ask_tax_researcher
     h = _json.loads(history) if history else []
     return await _ask_tax_researcher(question=question, session_id=session_id, history=h)
-
-
-# ── Session Unlock (Nostr DM exchange) ─────────────────────────────────────
-
-@tool
-@runtime.paid_tool(capability_uuid("request_unlock"))
-async def request_unlock(
-    npub: PatronNpub = "",
-) -> dict[str, Any]:
-    """Request a session unlock after timeout.
-
-    Sends the patron a Nostr DM asking them to reply "Approve Unlock",
-    and starts a fresh unlock challenge.
-    """
-    from tools.session_lock import request_unlock as _request_unlock
-
-    dm_sent = False
-    dm_error = None
-
-    try:
-        courier = await runtime.courier()
-        await courier.open_channel(
-            service="taxsort-patron",
-            greeting=(
-                "Your TaxSort session has timed out. "
-                "Reply with the exact words: Approve Unlock"
-            ),
-            recipient_npub=npub,
-        )
-        dm_sent = True
-    except Exception as e:  # noqa: BLE001
-        dm_error = str(e)
-        logger.warning("Failed to send unlock DM to %s: %s", npub[:20], e)
-
-    result = await _request_unlock(npub)
-    result["dm_sent"] = dm_sent
-    if dm_error:
-        result["dm_error"] = dm_error
-    return result
-
-
-@tool
-@runtime.paid_tool(capability_uuid("check_unlock"))
-async def check_unlock(
-    response: str,
-    npub: PatronNpub = "",
-) -> dict[str, Any]:
-    """Check if the unlock response is valid.
-
-    A valid response spends the challenge and unlocks the patron's session.
-
-    Args:
-        response: The patron's reply to the unlock DM; "Approve Unlock" (any case) unlocks.
-    """
-    from tools.session_lock import check_unlock as _check_unlock
-    return await _check_unlock(npub=npub, response=response)
 
 
 # ---------------------------------------------------------------------------

@@ -52,7 +52,7 @@ export const en = {
   "ui.nav.wallet": "Wallet",
   "ui.nav.walletTitle": "Credit balance and Lightning top-ups",
   "ui.nav.settings": "Settings",
-  "ui.nav.settingsTitle": "Session timeout, sharing and about",
+  "ui.nav.settingsTitle": "Current session, sharing and about",
   "ui.nav.privacy": "Privacy",
   "ui.nav.privacyTitle": "How your data is protected",
   "ui.nav.logOut": "Log out",
@@ -60,17 +60,6 @@ export const en = {
   "ui.nav.session": "Session:",
   "ui.nav.collaborators_one": "{{count}} collaborator",
   "ui.nav.collaborators_other": "{{count}} collaborators",
-
-  // ─── ui: the inactivity lock ───
-  "ui.lock.title": "Session Timed Out",
-  "ui.lock.pasteNsec": "Paste the nsec you signed in with to carry on.",
-  "ui.lock.enterPassphrase": "Enter your passphrase to carry on. It is the passphrase you replied with when you signed in by Nostr DM.",
-  "ui.lock.passphrasePlaceholder": "Your passphrase…",
-  "ui.lock.wrongKey": "That is not the key this browser signed in with.",
-  "ui.lock.wrongPassphrase": "Incorrect passphrase.",
-  "ui.lock.verifying": "Checking…",
-  "ui.lock.unlock": "Unlock",
-  "ui.lock.signOut": "Sign out (you will sign in again)",
 
   // ─── views: words several pages share ───
   "views.common.refresh": "Refresh",
@@ -421,14 +410,6 @@ export const en = {
 
   // ─── views: Settings ───
   "views.settings.title": "Settings",
-  "views.settings.timeout": "Session Timeout",
-  "views.settings.timeoutIntro": "Lock the app after a while with no activity. Unlocking asks for your passphrase (the one you signed in with).",
-  "views.settings.minutes_one": "{{count}} minute",
-  "views.settings.minutes_other": "{{count}} minutes",
-  "views.settings.hour": "1 hour",
-  "views.settings.never": "Never",
-  "views.settings.current": "Current: {{value}}",
-  "views.settings.noTimeout": "No timeout",
   "views.settings.currentSession": "Current session",
   "views.settings.about": "About",
   "views.settings.aboutWhat": "TaxSort MCP: Schedule A & C transaction classifier",
@@ -520,30 +501,20 @@ Your identity in TaxSort is a **Nostr keypair**: a public and private key you ma
 When you first use TaxSort, we check that you own your npub through **Secure Courier**, an encrypted Nostr DM exchange:
 
 1. TaxSort sends a Nostr Direct Message to your npub
-2. You reply with any passphrase you choose
+2. You reply from your Nostr client, and choose how long TaxSort should remember the sign-in (2 hours unless you name another time, 90 days at most)
 3. Your reply is **signed with your nsec** (by your Nostr client, automatically)
 4. The signature proves you own the npub, without ever revealing your nsec
 
 This is a **zero-knowledge proof of identity.** We learn that someone holds the private key for that npub. We learn nothing else about who they are.
 
-### Your passphrase protects your data
-The passphrase you choose during verification is used to derive an encryption key for the tax data in our database. This means:
-
-- Your transaction descriptions, amounts and classifications are encrypted at rest
-- The encryption key comes from *your* passphrase: we don't choose it
-- If you forget your passphrase, your data cannot be recovered (by design)
-
 ---
 
-## Session Timeout & Unlock
+## How Long a Sign-In Lasts
 
-TaxSort locks itself after a period with no activity that you can set (15 minutes by default). To unlock:
+Your sign-in lasts exactly as long as you chose in that reply. When it runs out, TaxSort stops answering for your npub and asks you to sign in again the same way: there is no separate lock screen, unlock phrase or password. **Log out** ends it sooner on this device. If you signed in by pasting a session key instead, the key stays in this browser until you log out.
 
-1. TaxSort sends a Nostr DM to your npub
-2. You reply with "Approve Unlock"
-3. Your signed reply proves you are still the person at the keyboard
-
-This stops someone who walks up to your unlocked device from reaching your tax data. Unlocking needs **your nsec** (through your Nostr client), not a password that could be guessed or read over your shoulder.
+### What this does not do
+The text of your reply is not an encryption key: it only proves the npub is yours. Your tax data is stored as ordinary rows in the operator's Neon Postgres database, kept apart from other patrons' by your npub. TaxSort adds no encryption of its own, so the operator can read it. The credit ledger and sign-in grants are encrypted with a key only the operator's server holds.
 
 ---
 
@@ -567,11 +538,10 @@ TaxSort is part of the [DPYC™ Social Contract](https://github.com/lonniev/dpyc
 | Data | Where | Encrypted? | Who can read it? |
 |------|-------|-----------|-----------------|
 | Your npub | Neon Postgres | No (it's public) | Operator |
-| Verification status | Neon Postgres | No | Operator |
-| Passphrase hash | Neon Postgres | One-way hash | Nobody |
-| Tax sessions | Neon Postgres | At rest | Operator + you |
-| Transactions | Neon Postgres | At rest | Operator + you |
-| Classifications | Neon Postgres | At rest | Operator + you |
+| Sign-in grant (until it expires) | Neon Postgres | Encrypted | Operator |
+| Tax sessions | Neon Postgres | No (TaxSort adds none) | Operator + you |
+| Transactions | Neon Postgres | No (TaxSort adds none) | Operator + you |
+| Classifications | Neon Postgres | No (TaxSort adds none) | Operator + you |
 | Credit balance | Neon Postgres | Encrypted | Operator |
 | Lightning invoices | BTCPay Server | BTCPay encryption | Operator |
 
@@ -586,7 +556,7 @@ When you use Categorize or the AI advisors, your transaction descriptions and am
 - Anthropic processes your transaction text briefly and does not keep it for us
 - Anthropic's [data retention policy](https://www.anthropic.com/privacy) applies
 - We send only the context needed (date, description, amount, account)
-- We do **not** send your npub, your passphrase or anything that identifies you to Anthropic
+- We do **not** send your npub or anything that identifies you to Anthropic
 
 ---
 

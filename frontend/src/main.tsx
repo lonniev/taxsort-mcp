@@ -42,10 +42,14 @@ void registerTaxSort();
 
 // Cleanup, not a carry-over: the identity and theme keys from before the move
 // to the package are never read again, so drop them rather than leave them
-// lying around. Everyone signs in once more, and the theme starts light.
+// lying around. Everyone signs in once more, and the theme starts light. The
+// same goes for the old inactivity lock's flag and its timeout setting: the
+// sign-in's own lifetime is the timeout now.
 try {
   localStorage.removeItem("taxsort_npub");
   localStorage.removeItem("taxsort_theme");
+  localStorage.removeItem("taxsort:locked:v1");
+  localStorage.removeItem("taxsort_timeout_minutes");
   sessionStorage.removeItem("taxsort_verified");
 } catch {
   /* site data blocked: there is nothing to clean */

@@ -40,23 +40,13 @@ const zh: Translation = {
   "ui.nav.wallet": "钱包",
   "ui.nav.walletTitle": "额度余额和 Lightning 充值",
   "ui.nav.settings": "设置",
-  "ui.nav.settingsTitle": "自动锁定时间、共享和关于",
+  "ui.nav.settingsTitle": "当前会话、共享和关于",
   "ui.nav.privacy": "隐私",
   "ui.nav.privacyTitle": "你的数据如何受到保护",
   "ui.nav.logOut": "退出登录",
   "ui.nav.profile": "个人资料",
   "ui.nav.session": "会话：",
   "ui.nav.collaborators_other": "{{count}} 位协作者",
-
-  "ui.lock.title": "会话已超时",
-  "ui.lock.pasteNsec": "粘贴你登录时用的 nsec 以继续。",
-  "ui.lock.enterPassphrase": "输入你的口令以继续。就是你通过 Nostr 私信登录时回复的那条口令。",
-  "ui.lock.passphrasePlaceholder": "你的口令…",
-  "ui.lock.wrongKey": "这不是此浏览器登录时用的密钥。",
-  "ui.lock.wrongPassphrase": "口令不正确。",
-  "ui.lock.verifying": "正在核对…",
-  "ui.lock.unlock": "解锁",
-  "ui.lock.signOut": "退出登录（之后需重新登录）",
 
   // ─── views ───
   "views.common.refresh": "刷新",
@@ -385,13 +375,6 @@ const zh: Translation = {
   "views.feedback.none": "还没有反馈。",
 
   "views.settings.title": "设置",
-  "views.settings.timeout": "自动锁定",
-  "views.settings.timeoutIntro": "一段时间没有操作后锁定应用。解锁需要你的口令（登录时用的那个）。",
-  "views.settings.minutes_other": "{{count}} 分钟",
-  "views.settings.hour": "1 小时",
-  "views.settings.never": "从不",
-  "views.settings.current": "当前：{{value}}",
-  "views.settings.noTimeout": "不锁定",
   "views.settings.currentSession": "当前会话",
   "views.settings.about": "关于",
   "views.settings.aboutWhat": "TaxSort MCP：面向 Schedule A 和 C 的交易分类器",
@@ -481,30 +464,20 @@ TaxSort **完全不知道你的真实身份。**我们从不索取你的：
 你第一次使用 TaxSort 时，我们通过 **Secure Courier**（一次加密的 Nostr 私信往来）确认 npub 属于你：
 
 1. TaxSort 向你的 npub 发送一条 Nostr 私信
-2. 你用自己选的任意口令回复
+2. 你在 Nostr 客户端中回复，并选择 TaxSort 记住这次登录多久（不另行指定则为 2 小时，最长 90 天）
 3. 你的回复**由你的 nsec 签名**（你的 Nostr 客户端会自动完成）
 4. 签名证明 npub 属于你，而你的 nsec 始终不会暴露
 
 这是一种**零知识身份证明。**我们知道有人持有这个 npub 的私钥，除此之外对这个人一无所知。
 
-### 你的口令保护你的数据
-你在验证时选的口令，用来派生数据库中税务数据的加密密钥。这意味着：
-
-- 你的交易描述、金额和分类在存储时都是加密的
-- 加密密钥来自*你的*口令：不是我们选的
-- 如果你忘了口令，数据就无法找回（这是有意的设计）
-
 ---
 
-## 自动锁定与解锁
+## 一次登录持续多久
 
-TaxSort 在一段时间无操作后会自动锁定，时间可以设置（默认 15 分钟）。解锁方法：
+你的登录正好持续你在那条回复中选择的时长。时间一到，TaxSort 就不再为你的 npub 响应，并请你用同样的方式重新登录：没有单独的锁屏、解锁口令或密码。**退出登录**可以在这台设备上提前结束它。如果你是粘贴会话密钥登录的，该密钥会留在此浏览器中，直到你退出登录。
 
-1. TaxSort 向你的 npub 发送一条 Nostr 私信
-2. 你回复 "Approve Unlock"
-3. 你签名的回复证明坐在键盘前的仍然是你
-
-这样，走到你未锁定设备前的人也拿不到你的税务数据。解锁需要**你的 nsec**（通过你的 Nostr 客户端），而不是可能被猜中或被偷看的密码。
+### 它不做什么
+你回复的文字不是加密密钥：它只证明这个 npub 属于你。你的税务数据以普通行的形式存放在运营方的 Neon Postgres 数据库中，并按你的 npub 与其他用户的数据分开。TaxSort 没有另加自己的加密，所以运营方可以读取。额度余额和登录授权用只有运营方服务器持有的密钥加密。
 
 ---
 
@@ -528,11 +501,10 @@ TaxSort 是 [DPYC™ 社会契约](https://github.com/lonniev/dpyc-community)的
 | 数据 | 存放位置 | 是否加密 | 谁能读取 |
 |------|-------|-----------|-----------------|
 | 你的 npub | Neon Postgres | 否（它是公开的） | 运营方 |
-| 验证状态 | Neon Postgres | 否 | 运营方 |
-| 口令哈希 | Neon Postgres | 单向哈希 | 任何人都不能 |
-| 税务会话 | Neon Postgres | 存储时加密 | 运营方 + 你 |
-| 交易 | Neon Postgres | 存储时加密 | 运营方 + 你 |
-| 分类 | Neon Postgres | 存储时加密 | 运营方 + 你 |
+| 登录授权（到期为止） | Neon Postgres | 加密 | 运营方 |
+| 税务会话 | Neon Postgres | 否（TaxSort 未另加加密） | 运营方 + 你 |
+| 交易 | Neon Postgres | 否（TaxSort 未另加加密） | 运营方 + 你 |
+| 分类 | Neon Postgres | 否（TaxSort 未另加加密） | 运营方 + 你 |
 | 额度余额 | Neon Postgres | 加密 | 运营方 |
 | Lightning 发票 | BTCPay Server | BTCPay 加密 | 运营方 |
 
@@ -547,7 +519,7 @@ TaxSort 是 [DPYC™ 社会契约](https://github.com/lonniev/dpyc-community)的
 - Anthropic 只短暂处理你的交易文本，不会替我们保存
 - 适用 Anthropic 的[数据保留政策](https://www.anthropic.com/privacy)
 - 我们只发送必要的上下文（日期、描述、金额、账户）
-- 我们**不会**把你的 npub、口令或任何能识别你的信息发给 Anthropic
+- 我们**不会**把你的 npub 或任何能识别你的信息发给 Anthropic
 
 ---
 

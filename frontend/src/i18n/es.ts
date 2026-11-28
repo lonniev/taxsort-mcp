@@ -40,7 +40,7 @@ const es: Translation = {
   "ui.nav.wallet": "Billetera",
   "ui.nav.walletTitle": "Saldo de crédito y recargas Lightning",
   "ui.nav.settings": "Ajustes",
-  "ui.nav.settingsTitle": "Tiempo de bloqueo, compartir y acerca de",
+  "ui.nav.settingsTitle": "Sesión actual, compartir y acerca de",
   "ui.nav.privacy": "Privacidad",
   "ui.nav.privacyTitle": "Cómo se protegen tus datos",
   "ui.nav.logOut": "Cerrar sesión",
@@ -49,16 +49,6 @@ const es: Translation = {
   "ui.nav.collaborators_one": "{{count}} colaborador",
   "ui.nav.collaborators_many": "{{count}} colaboradores",
   "ui.nav.collaborators_other": "{{count}} colaboradores",
-
-  "ui.lock.title": "Sesión caducada",
-  "ui.lock.pasteNsec": "Pega el nsec con el que entraste para seguir.",
-  "ui.lock.enterPassphrase": "Escribe tu frase de paso para seguir. Es la frase que enviaste como respuesta cuando entraste por DM de Nostr.",
-  "ui.lock.passphrasePlaceholder": "Tu frase de paso…",
-  "ui.lock.wrongKey": "Esa no es la clave con la que entró este navegador.",
-  "ui.lock.wrongPassphrase": "Frase de paso incorrecta.",
-  "ui.lock.verifying": "Comprobando…",
-  "ui.lock.unlock": "Desbloquear",
-  "ui.lock.signOut": "Cerrar sesión (volverás a entrar)",
 
   // ─── views ───
   "views.common.refresh": "Actualizar",
@@ -403,15 +393,6 @@ const es: Translation = {
   "views.feedback.none": "Aún no hay comentarios.",
 
   "views.settings.title": "Ajustes",
-  "views.settings.timeout": "Tiempo de bloqueo",
-  "views.settings.timeoutIntro": "Bloquea la app tras un rato sin actividad. Para desbloquearla hace falta tu frase de paso (la de tu inicio de sesión).",
-  "views.settings.minutes_one": "{{count}} minuto",
-  "views.settings.minutes_many": "{{count}} minutos",
-  "views.settings.minutes_other": "{{count}} minutos",
-  "views.settings.hour": "1 hora",
-  "views.settings.never": "Nunca",
-  "views.settings.current": "Actual: {{value}}",
-  "views.settings.noTimeout": "Sin bloqueo",
   "views.settings.currentSession": "Sesión actual",
   "views.settings.about": "Acerca de",
   "views.settings.aboutWhat": "TaxSort MCP: clasificador de transacciones para los Schedules A y C",
@@ -501,30 +482,20 @@ Tu identidad en TaxSort es un **par de claves Nostr**: una clave pública y una 
 La primera vez que usas TaxSort, comprobamos que el npub es tuyo con **Secure Courier**, un intercambio de DM cifrados de Nostr:
 
 1. TaxSort envía un mensaje directo de Nostr a tu npub
-2. Respondes con la frase de paso que quieras
+2. Respondes desde tu cliente de Nostr y eliges cuánto tiempo debe recordar TaxSort tu inicio de sesión (2 horas si no indicas otro plazo, 90 días como máximo)
 3. Tu respuesta va **firmada con tu nsec** (por tu cliente de Nostr, automáticamente)
 4. La firma demuestra que el npub es tuyo, sin revelar nunca tu nsec
 
 Es una **prueba de identidad de conocimiento cero.** Sabemos que alguien tiene la clave privada de ese npub. No sabemos nada más de quién es.
 
-### Tu frase de paso protege tus datos
-La frase de paso que eliges al verificarte sirve para derivar una clave de cifrado para los datos fiscales de nuestra base de datos. Esto significa:
-
-- Las descripciones, importes y clasificaciones de tus transacciones están cifrados en reposo
-- La clave de cifrado sale de *tu* frase de paso: no la elegimos nosotros
-- Si olvidas tu frase de paso, tus datos no se pueden recuperar (así está pensado)
-
 ---
 
-## Bloqueo por inactividad y desbloqueo
+## Cuánto dura un inicio de sesión
 
-TaxSort se bloquea solo tras un tiempo sin actividad que puedes ajustar (15 minutos por defecto). Para desbloquear:
+Tu inicio de sesión dura exactamente lo que elegiste en esa respuesta. Cuando se acaba, TaxSort deja de responder por tu npub y te pide que vuelvas a entrar de la misma manera: no hay pantalla de bloqueo, frase de desbloqueo ni contraseña aparte. **Cerrar sesión** lo termina antes en este dispositivo. Si entraste pegando una clave de sesión, la clave se queda en este navegador hasta que cierres sesión.
 
-1. TaxSort envía un DM de Nostr a tu npub
-2. Respondes "Approve Unlock"
-3. Tu respuesta firmada demuestra que sigues siendo tú quien está frente al teclado
-
-Así, quien se acerque a tu dispositivo desbloqueado no puede llegar a tus datos fiscales. El desbloqueo necesita **tu nsec** (por tu cliente de Nostr), no una contraseña que se pueda adivinar o leer por encima de tu hombro.
+### Lo que esto no hace
+El texto de tu respuesta no es una clave de cifrado: solo demuestra que el npub es tuyo. Tus datos fiscales se guardan como filas normales en la base de datos Neon Postgres del operador, separados de los de otros usuarios por tu npub. TaxSort no les añade cifrado propio, así que el operador puede leerlos. El saldo de crédito y los permisos de inicio de sesión se cifran con una clave que solo tiene el servidor del operador.
 
 ---
 
@@ -548,11 +519,10 @@ TaxSort forma parte del [Contrato Social DPYC™](https://github.com/lonniev/dpy
 | Dato | Dónde | ¿Cifrado? | ¿Quién puede leerlo? |
 |------|-------|-----------|-----------------|
 | Tu npub | Neon Postgres | No (es público) | El operador |
-| Estado de verificación | Neon Postgres | No | El operador |
-| Hash de la frase de paso | Neon Postgres | Hash de un solo sentido | Nadie |
-| Sesiones fiscales | Neon Postgres | En reposo | El operador + tú |
-| Transacciones | Neon Postgres | En reposo | El operador + tú |
-| Clasificaciones | Neon Postgres | En reposo | El operador + tú |
+| Permiso de inicio de sesión (hasta que caduca) | Neon Postgres | Cifrado | El operador |
+| Sesiones fiscales | Neon Postgres | No (TaxSort no añade cifrado) | El operador + tú |
+| Transacciones | Neon Postgres | No (TaxSort no añade cifrado) | El operador + tú |
+| Clasificaciones | Neon Postgres | No (TaxSort no añade cifrado) | El operador + tú |
 | Saldo de crédito | Neon Postgres | Cifrado | El operador |
 | Facturas Lightning | BTCPay Server | Cifrado de BTCPay | El operador |
 
@@ -567,7 +537,7 @@ Cuando usas Categorizar o los asesores de IA, las descripciones e importes de tu
 - Anthropic procesa el texto de tus transacciones de forma breve y no lo guarda para nosotros
 - Se aplica la [política de conservación de datos](https://www.anthropic.com/privacy) de Anthropic
 - Solo enviamos el contexto necesario (fecha, descripción, importe, cuenta)
-- **No** enviamos a Anthropic tu npub, tu frase de paso ni nada que te identifique
+- **No** enviamos a Anthropic tu npub ni nada que te identifique
 
 ---
 

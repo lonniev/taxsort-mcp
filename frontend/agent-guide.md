@@ -12,7 +12,7 @@ What a person gets:
 - **Totals by IRS line.** Spending summed the way the forms ask for it.
 - **Forgotten subscriptions.** Recurring charges are found, with how to cancel them.
 - **Two advisors to ask.** A financial advisor and a tax-code researcher, to ask in plain words.
-- **Privacy.** Their data is keyed to their Nostr key and kept apart from everyone else's; the workspace locks with a passphrase and can be shared with a spouse or an accountant.
+- **Privacy.** Their data is keyed to their Nostr key and kept apart from everyone else's; signing in is a reply to a Nostr DM, never a password, and the workspace can be shared with a spouse or an accountant.
 
 A good one-line pitch: *"Sort a year of transactions into IRS categories in an afternoon, and keep the final say."*
 
@@ -26,8 +26,10 @@ provide tax advice.
 ## What is on this site
 
 - **Sessions** — one workspace per tax year, holding every imported account.
-  Sessions lock after a timeout and reopen with a passphrase. A session can
-  be shared with a spouse or accountant via a share token.
+  A sign-in lasts as long as the patron chose when they replied to the
+  sign-in DM (2 hours unless they name another time, 90 days at most), then
+  they sign in again. A session can be shared with a spouse or accountant
+  via a share token.
 - **CSV import** — bank and brokerage export formats (SoFi, Chase, Schwab,
   US Bank, PayPal, Coinbase, and a generic mapper), with per-account typing
   (bank / card / investment / loan).

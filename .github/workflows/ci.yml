@@ -44,5 +44,5 @@ jobs:
       # `test` status context branch protection requires.
       - uses: lonniev/dpyc-community/.github/actions/mcp-ci@main
         with:
-          test-command: uv run pytest -v --cov=tools --cov=db --cov=config --cov-report=term-missing
+          test-command: uv run pytest -v --cov=tools --cov=db --cov-report=term-missing
 
