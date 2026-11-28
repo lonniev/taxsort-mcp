@@ -166,6 +166,60 @@ async def _ensure_domain_schema(vault: Any) -> None:
         except Exception as e:  # noqa: BLE001
             logger.error("Schema DDL failed: %s\nSQL: %s", e, stmt[:200])
 
+    # Pioneer lock/unlock/verification tables, retired in #260. Count (no
+    # row contents), then drop. Idempotent: once they are gone the COUNT
+    # misses and the DROP is a no-op. Same pattern ChartRemotely uses in
+    # ensure_schema for tables it has replaced.
+    await _drop_retired_tables(vault)
+
+
+_RETIRED_TABLES = ("tax_locks", "tax_unlock_challenges", "tax_verifications")
+
+
+async def _drop_retired_tables(vault: Any) -> dict[str, int | None]:
+    """Count, then DROP, the pioneer lock tables. Returns name → row count.
+
+    A missing table is recorded as ``None``. Counts only — never row contents.
+    """
+    t = vault._t
+    dropped: dict[str, int | None] = {}
+    for gone in _RETIRED_TABLES:
+        qualified = t(gone)
+        n: int | None = None
+        try:
+            result = await vault._execute(f"SELECT COUNT(*) AS n FROM {qualified}")
+            rows = result.get("rows", []) if isinstance(result, dict) else []
+            if rows:
+                n = int(rows[0]["n"])
+        except Exception as exc:  # noqa: BLE001
+            logger.info(
+                "Retired table %s already gone or unreadable (%s)",
+                gone, type(exc).__name__,
+            )
+        else:
+            logger.info("Dropping retired table %s (%s rows)", gone, n)
+        try:
+            await vault._execute(f"DROP TABLE IF EXISTS {qualified}")
+        except Exception as exc:  # noqa: BLE001
+            logger.error("Failed to drop retired table %s: %s", gone, exc)
+            continue
+        dropped[gone] = n
+        try:
+            check = await vault._execute(
+                "SELECT to_regclass($1) AS name", [qualified],
+            )
+            rows = check.get("rows", []) if isinstance(check, dict) else []
+            still = rows[0].get("name") if rows else None
+            if still:
+                logger.error("Retired table %s still present after DROP", gone)
+            else:
+                logger.info("Retired table %s is gone", gone)
+        except Exception as exc:  # noqa: BLE001
+            logger.info(
+                "Could not confirm drop of %s (%s)", gone, type(exc).__name__,
+            )
+    return dropped
+
 
 async def execute(query: str, *args: Any) -> dict:
     v = await _get_vault()
