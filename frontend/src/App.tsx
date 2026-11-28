@@ -1,10 +1,9 @@
-import { useState, useEffect, useRef, useCallback, createContext, useContext, lazy, Suspense, type ReactNode } from "react";
+import { useState, createContext, useContext, lazy, Suspense, type ReactNode } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { AppShell, LanguageChooser, Tx, type AppShellContext } from "@tollbooth-dpyc/web/react";
 import { useT, WORDS } from "./i18n";
 import SessionsPage from "./components/SessionsPage";
 import Nav from "./components/Nav";
-import LockScreen from "./components/LockScreen";
 
 // Each page past the front door is its own chunk, fetched the first time it opens.
 const ImportPage = lazy(() => import("./components/ImportPage"));
@@ -95,35 +94,17 @@ function StatusBanner({ shell }: { shell: AppShellContext }) {
   );
 }
 
-// ── Inactivity lock ────────────────────────────────────────────────────────
-
-// Kept across a reload and across tabs, so walking away from a locked screen
-// and reopening the site does not unlock it.
-const LOCKED_KEY = "taxsort:locked:v1";
-
-function readLocked(): boolean {
-  try {
-    return localStorage.getItem(LOCKED_KEY) === "1";
-  } catch {
-    return false;
-  }
-}
-
-function writeLocked(locked: boolean): void {
-  try {
-    if (locked) localStorage.setItem(LOCKED_KEY, "1");
-    else localStorage.removeItem(LOCKED_KEY);
-  } catch {
-    /* site data blocked: the lock still holds for this page */
-  }
-}
-
 // ── App ────────────────────────────────────────────────────────────────────
 
 // The package's AppShell holds who is signed in, the sign-in gate (with the
 // operator's fingerprint and the lapsed-sign-in note), service_status, the
 // theme and the debug log. TaxSort keeps what is its own: the tax session,
-// the inactivity lock, the status banner and the routes.
+// the status banner and the routes.
+//
+// There is no lock of TaxSort's own. The sign-in times out the way it does on
+// every DPYC site: the patron names how long to be remembered when they reply
+// to the sign-in DM, the server refuses calls once that grant lapses, and the
+// AppShell answers the refusal by showing the gate again with its note.
 export default function App() {
   const t = useT();
   return (
@@ -169,14 +150,6 @@ function SignedIn({ shell }: { shell: AppShellContext }) {
   const [sessionLabel, setSessionLabel] = useState(
     localStorage.getItem("taxsort_session_label") ?? "",
   );
-  const [locked, setLockedState] = useState(readLocked);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const setLocked = useCallback((v: boolean) => {
-    writeLocked(v);
-    setLockedState(v);
-  }, []);
-
   function setSession(id: string, label: string) {
     localStorage.setItem("taxsort_session_id", id);
     localStorage.setItem("taxsort_session_label", label);
@@ -193,39 +166,7 @@ function SignedIn({ shell }: { shell: AppShellContext }) {
 
   function logOut() {
     clearSession();
-    setLocked(false);
     session.signOut();
-  }
-
-  // Inactivity timer — client-side lock screen
-  const resetTimer = useCallback(() => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-    const minutes = parseInt(localStorage.getItem("taxsort_timeout_minutes") ?? "15", 10);
-    if (minutes <= 0) return;
-    timerRef.current = setTimeout(() => setLocked(true), minutes * 60 * 1000);
-  }, [setLocked]);
-
-  useEffect(() => {
-    if (locked) return;
-    const events = ["mousedown", "keydown", "touchstart", "scroll"];
-    const handler = () => resetTimer();
-    events.forEach(e => window.addEventListener(e, handler));
-    resetTimer();
-    return () => {
-      events.forEach(e => window.removeEventListener(e, handler));
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, [locked, resetTimer]);
-
-  if (locked) {
-    return (
-      <LockScreen
-        npub={npub}
-        canSign={session.canSign}
-        onUnlock={() => { setLocked(false); resetTimer(); }}
-        onLogOut={logOut}
-      />
-    );
   }
 
   return (

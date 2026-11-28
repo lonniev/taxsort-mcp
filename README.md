@@ -12,7 +12,7 @@ Import bank CSV exports (SoFi, Chase, Schwab, US Bank, PayPal, Coinbase), classi
 
 ## Tools
 
-Domain tools take the patron's `npub` and nothing else for identity: the connection proves it, either by signing each request with the npub's key (NIP-98) or as an OAuth holder connection that earned a grant through `request_npub_proof` / `receive_npub_proof`. The patron chooses the grant's lifetime, up to 30 days.
+Domain tools take the patron's `npub` and nothing else for identity: the connection proves it, either by signing each request with the npub's key (NIP-98) or as an OAuth holder connection that earned a grant through `request_npub_proof` / `receive_npub_proof`. The patron names the grant's lifetime in their DM reply ("Remember for": 2 hours when they name none, 90 days at most). That lifetime is the session timeout: once it runs out every call answers `proof_required` / `proof_invalid` and the patron signs in again the same way. The web app's Log out drops the grant from its connection sooner. There is no separate lock or unlock step.
 
 ### Sessions
 
@@ -23,15 +23,13 @@ Domain tools take the patron's `npub` and nothing else for identity: the connect
 | `get_session` | Session details + stats |
 | `session_heartbeat` | Presence heartbeat; returns who else is active in the session |
 
-### Verification & Unlock
+### Sign in (standard tools from the wheel)
 
 | Tool | Description |
 |------|-------------|
-| `request_npub_proof` | Start npub verification via Secure Courier DM; returns a `nonce` (standard tool) |
-| `receive_npub_proof` | Complete npub verification with that `nonce`; the connection then holds the npub (standard tool) |
-| `verify_passphrase` | Verify a passphrase to unlock a timed-out session |
-| `request_unlock` | Request a session unlock after timeout |
-| `check_unlock` | Check if the unlock response is valid |
+| `request_npub_proof` | Sign in: send the Secure Courier DM; returns a `nonce` |
+| `receive_npub_proof` | Collect the signed reply with that `nonce`; the connection then holds the npub until the duration the patron named |
+| `check_proof_status` | Whether, and until when, this connection holds the npub |
 
 ### Import
 
@@ -149,6 +147,7 @@ Examples: `<-95` (debits exceeding $95), `[0..10)` (range via two rules), `gte 5
 - **One env var** &mdash; `TOLLBOOTH_NOSTR_OPERATOR_NSEC`. Neon database provisioned automatically by Authority. BTCPay, the Anthropic API key and an optional GitHub token (for feedback issues) delivered via Secure Courier
 - **Per-npub isolation** &mdash; each patron's transactions, rules, and sessions are keyed by their Nostr public key
 - **NeonVault** &mdash; all persistence via Neon's HTTP SQL API (httpx, no asyncpg)
+- **Data at rest** &mdash; tax sessions, transactions, classifications and rules are ordinary rows in the operator's Neon schema. TaxSort adds no encryption of its own, so the operator can read them; the wheel encrypts the credit ledger and vaulted credentials with a key derived from the operator's nsec
 - **Tollbooth DPYC&trade;** &mdash; pre-funded Lightning balances, Authority-certified purchases, constraint-driven pricing
 
 ## Getting Started

@@ -1,0 +1,1 @@
+- The Privacy page (in all six languages), the agent guide, the README and the Financial Advisor's prompt no longer claim that tax data is encrypted at rest with a key derived from a passphrase, or that a session lock exists. Tax data is stored as ordinary rows the operator can read; the credit ledger and sign-in grants are what the wheel encrypts.

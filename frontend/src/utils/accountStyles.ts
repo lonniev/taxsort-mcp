@@ -2,6 +2,7 @@
 
 import type {
   AccountPageClassNames,
+  FundingStatusClassNames,
   SiteNavClassNames,
   ThemeToggleClassNames,
   UsageSummaryClassNames,
@@ -43,7 +44,27 @@ export const accountPageClassNames: AccountPageClassNames = {
   sectionNote: "text-xs text-stone-400 mt-2",
 };
 
-/// A choice chip, as Settings drew the session-timeout picks.
+/// Sign-in and credit health on Profile: how long the sign-in has left, the balance.
+export const fundingClassNames: FundingStatusClassNames = {
+  root: "bg-white border border-stone-200 rounded-xl p-5",
+  header: "flex items-center gap-2 mb-3",
+  heading: `${cardLabel} flex-1`,
+  overall: "text-xs font-medium",
+  chip: "text-xs text-stone-400 hover:text-stone-700 border border-stone-200 px-2 py-1 rounded",
+  list: "divide-y divide-stone-100",
+  row: "py-2.5",
+  dependency: "text-sm text-stone-800",
+  state: "ml-2 text-xs font-medium",
+  detail: "mt-0.5 text-xs text-stone-500",
+  checked: "mt-0.5 text-xs text-stone-400",
+  loading: "text-xs text-stone-400",
+  error: "text-xs text-red-600",
+  ok: "text-green-600",
+  warning: "text-amber-600",
+  blocked: "text-red-600",
+};
+
+/// A choice chip: the theme and language picks on Profile.
 export const themeToggleClassNames: ThemeToggleClassNames = {
   root: "flex flex-wrap gap-2",
   chip: "text-sm px-4 py-2 rounded-lg border transition-colors border-stone-200 text-stone-500 hover:border-stone-300",

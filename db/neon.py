@@ -20,9 +20,6 @@ _DOMAIN_TABLES = {
     "rules": "tax_rules",
     "categories": "tax_categories",
     "api_usage": "tax_api_usage",
-    "verifications": "tax_verifications",
-    "unlock_challenges": "tax_unlock_challenges",
-    "locks": "tax_locks",
     "presence": "tax_presence",
     "feedback": "tax_feedback",
     "accounts": "tax_accounts",
@@ -139,23 +136,6 @@ async def _ensure_domain_schema(vault: Any) -> None:
         f"session_id TEXT NOT NULL REFERENCES {t('tax_sessions')}(id) ON DELETE CASCADE, "
         "created_by TEXT NOT NULL, "
         "expires_at TIMESTAMPTZ, "
-        "include_key BOOLEAN DEFAULT FALSE, "
-        "created_at TIMESTAMPTZ DEFAULT NOW())"),
-
-        (f"CREATE TABLE IF NOT EXISTS {t('tax_verifications')} ("
-        "npub TEXT PRIMARY KEY, "
-        "passphrase_hash TEXT NOT NULL, "
-        "verified_at TIMESTAMPTZ DEFAULT NOW())"),
-
-        (f"CREATE TABLE IF NOT EXISTS {t('tax_locks')} ("
-        "npub TEXT PRIMARY KEY, "
-        "locked_at TIMESTAMPTZ DEFAULT NOW(), "
-        "unlocked BOOLEAN DEFAULT FALSE)"),
-
-        (f"CREATE TABLE IF NOT EXISTS {t('tax_unlock_challenges')} ("
-        "npub TEXT PRIMARY KEY, "
-        "code TEXT NOT NULL, "
-        "used BOOLEAN DEFAULT FALSE, "
         "created_at TIMESTAMPTZ DEFAULT NOW())"),
 
         (f"CREATE TABLE IF NOT EXISTS {t('tax_presence')} ("

@@ -40,7 +40,7 @@ const fr: Translation = {
   "ui.nav.wallet": "Portefeuille",
   "ui.nav.walletTitle": "Solde de crédit et recharges Lightning",
   "ui.nav.settings": "Réglages",
-  "ui.nav.settingsTitle": "Délai de verrouillage, partage et à propos",
+  "ui.nav.settingsTitle": "Session en cours, partage et à propos",
   "ui.nav.privacy": "Confidentialité",
   "ui.nav.privacyTitle": "Comment tes données sont protégées",
   "ui.nav.logOut": "Se déconnecter",
@@ -49,16 +49,6 @@ const fr: Translation = {
   "ui.nav.collaborators_one": "{{count}} collaborateur",
   "ui.nav.collaborators_many": "{{count}} collaborateurs",
   "ui.nav.collaborators_other": "{{count}} collaborateurs",
-
-  "ui.lock.title": "Session expirée",
-  "ui.lock.pasteNsec": "Colle le nsec avec lequel tu t'es connecté pour continuer.",
-  "ui.lock.enterPassphrase": "Saisis ta phrase secrète pour continuer. C'est celle que tu as envoyée en réponse quand tu t'es connecté par DM Nostr.",
-  "ui.lock.passphrasePlaceholder": "Ta phrase secrète…",
-  "ui.lock.wrongKey": "Ce n'est pas la clé avec laquelle ce navigateur s'est connecté.",
-  "ui.lock.wrongPassphrase": "Phrase secrète incorrecte.",
-  "ui.lock.verifying": "Vérification…",
-  "ui.lock.unlock": "Déverrouiller",
-  "ui.lock.signOut": "Se déconnecter (tu te reconnecteras)",
 
   // ─── views ───
   "views.common.refresh": "Actualiser",
@@ -403,15 +393,6 @@ const fr: Translation = {
   "views.feedback.none": "Pas encore de retour.",
 
   "views.settings.title": "Réglages",
-  "views.settings.timeout": "Délai de verrouillage",
-  "views.settings.timeoutIntro": "Verrouille l'appli après un moment sans activité. Pour la déverrouiller, il faut ta phrase secrète (celle de ta connexion).",
-  "views.settings.minutes_one": "{{count}} minute",
-  "views.settings.minutes_many": "{{count}} minutes",
-  "views.settings.minutes_other": "{{count}} minutes",
-  "views.settings.hour": "1 heure",
-  "views.settings.never": "Jamais",
-  "views.settings.current": "Actuel : {{value}}",
-  "views.settings.noTimeout": "Pas de délai",
   "views.settings.currentSession": "Session en cours",
   "views.settings.about": "À propos",
   "views.settings.aboutWhat": "TaxSort MCP : classificateur de transactions pour les Schedules A et C",
@@ -501,30 +482,20 @@ Ton identité dans TaxSort est une **paire de clés Nostr** : une clé publique 
 À ta première utilisation, nous vérifions que tu possèdes ton npub grâce à **Secure Courier**, un échange de DM Nostr chiffrés :
 
 1. TaxSort envoie un message direct Nostr à ton npub
-2. Tu réponds avec la phrase secrète de ton choix
+2. Tu réponds depuis ton client Nostr et choisis combien de temps TaxSort doit se souvenir de ta connexion (2 heures si tu n'indiques rien d'autre, 90 jours au plus)
 3. Ta réponse est **signée avec ton nsec** (par ton client Nostr, automatiquement)
 4. La signature prouve que tu possèdes le npub, sans jamais révéler ton nsec
 
 C'est une **preuve d'identité à divulgation nulle.** Nous apprenons que quelqu'un détient la clé privée de ce npub. Nous n'apprenons rien d'autre sur cette personne.
 
-### Ta phrase secrète protège tes données
-La phrase secrète choisie à la vérification sert à dériver une clé de chiffrement pour les données fiscales de notre base. Cela veut dire :
-
-- Les descriptions, montants et classifications de tes transactions sont chiffrés au repos
-- La clé de chiffrement vient de *ta* phrase secrète : ce n'est pas nous qui la choisissons
-- Si tu oublies ta phrase secrète, tes données ne peuvent pas être récupérées (c'est voulu)
-
 ---
 
-## Verrouillage et déverrouillage
+## Combien de temps dure une connexion
 
-TaxSort se verrouille tout seul après une période sans activité que tu peux régler (15 minutes par défaut). Pour déverrouiller :
+Ta connexion dure exactement le temps que tu as choisi dans cette réponse. Quand il est écoulé, TaxSort cesse de répondre pour ton npub et te demande de te reconnecter de la même façon : il n'y a ni écran de verrouillage, ni phrase de déverrouillage, ni mot de passe à part. **Se déconnecter** y met fin plus tôt sur cet appareil. Si tu t'es connecté en collant une clé de session, la clé reste dans ce navigateur jusqu'à ta déconnexion.
 
-1. TaxSort envoie un DM Nostr à ton npub
-2. Tu réponds "Approve Unlock"
-3. Ta réponse signée prouve que c'est toujours toi devant le clavier
-
-Ainsi, quelqu'un qui s'approche de ton appareil déverrouillé ne peut pas atteindre tes données fiscales. Le déverrouillage demande **ton nsec** (par ton client Nostr), pas un mot de passe qu'on pourrait deviner ou lire par-dessus ton épaule.
+### Ce que cela ne fait pas
+Le texte de ta réponse n'est pas une clé de chiffrement : il prouve seulement que le npub est à toi. Tes données fiscales sont stockées comme des lignes ordinaires dans la base Neon Postgres de l'opérateur, séparées de celles des autres usagers par ton npub. TaxSort n'y ajoute aucun chiffrement propre, donc l'opérateur peut les lire. Le solde de crédit et les autorisations de connexion sont chiffrés avec une clé que seul le serveur de l'opérateur détient.
 
 ---
 
@@ -548,11 +519,10 @@ TaxSort fait partie du [contrat social DPYC™](https://github.com/lonniev/dpyc-
 | Donnée | Où | Chiffrée ? | Qui peut la lire ? |
 |------|-------|-----------|-----------------|
 | Ton npub | Neon Postgres | Non (elle est publique) | L'opérateur |
-| État de la vérification | Neon Postgres | Non | L'opérateur |
-| Empreinte de la phrase secrète | Neon Postgres | Hachage à sens unique | Personne |
-| Sessions fiscales | Neon Postgres | Au repos | L'opérateur + toi |
-| Transactions | Neon Postgres | Au repos | L'opérateur + toi |
-| Classifications | Neon Postgres | Au repos | L'opérateur + toi |
+| Autorisation de connexion (jusqu'à son expiration) | Neon Postgres | Chiffrée | L'opérateur |
+| Sessions fiscales | Neon Postgres | Non (TaxSort n'en ajoute pas) | L'opérateur + toi |
+| Transactions | Neon Postgres | Non (TaxSort n'en ajoute pas) | L'opérateur + toi |
+| Classifications | Neon Postgres | Non (TaxSort n'en ajoute pas) | L'opérateur + toi |
 | Solde de crédit | Neon Postgres | Chiffré | L'opérateur |
 | Factures Lightning | BTCPay Server | Chiffrement BTCPay | L'opérateur |
 
@@ -567,7 +537,7 @@ Quand tu utilises Catégoriser ou les conseillers IA, les descriptions et montan
 - Anthropic traite le texte de tes transactions brièvement et ne le garde pas pour nous
 - La [politique de conservation des données](https://www.anthropic.com/privacy) d'Anthropic s'applique
 - Nous n'envoyons que le contexte nécessaire (date, description, montant, compte)
-- Nous n'envoyons **pas** ton npub, ta phrase secrète ni rien qui t'identifie à Anthropic
+- Nous n'envoyons **pas** ton npub ni rien qui t'identifie à Anthropic
 
 ---
 

@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Theme } from "@tollbooth-dpyc/web";
-import { AccountPage, LanguageChooser, Tx, useLanguageLocale } from "@tollbooth-dpyc/web/react";
+import { AccountPage, LanguageChooser, PatronFundingStatus, Tx, useLanguageLocale } from "@tollbooth-dpyc/web/react";
 import { useSession } from "../App";
 import { useToolCall } from "../hooks/useMCP";
-import { accountPageClassNames, themeToggleClassNames, usageClassNames } from "../utils/accountStyles";
+import { accountPageClassNames, fundingClassNames, themeToggleClassNames, usageClassNames } from "../utils/accountStyles";
 import { count, usd } from "../utils/money";
 import { useT, WORDS, type Translate } from "../i18n";
 
@@ -65,7 +65,14 @@ export default function ProfilePage() {
             <LanguageChooser classNames={themeToggleClassNames} />
           </section>
         ),
-        money: <AiUsagePanel />,
+        // Sign-in and credit, read fresh: how long this sign-in has left is
+        // the session timeout, as on every DPYC site.
+        money: (
+          <>
+            <PatronFundingStatus classNames={fundingClassNames} />
+            <AiUsagePanel />
+          </>
+        ),
       }}
       classNames={accountPageClassNames}
     />

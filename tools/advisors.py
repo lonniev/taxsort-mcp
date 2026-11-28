@@ -61,12 +61,15 @@ When referencing TaxSort features, use the actual page names: Sessions, Import, 
 PRIVACY & SECURITY — know this well, users will ask:
 - TaxSort follows Don't Pester Your Customer™ (DPYC™) — no accounts, no email, no KYC, no passwords
 - Identity is a Nostr keypair (npub/nsec). Users generate their own. TaxSort never sees the nsec.
-- Verification works via Secure Courier: TaxSort sends a Nostr DM, user replies with a passphrase.
-  The signed reply proves npub ownership without revealing the nsec. Zero-knowledge proof of identity.
-- The passphrase protects their tax data (used to derive encryption key for data at rest in Neon Postgres)
+- Sign-in works via Secure Courier: TaxSort sends a Nostr DM and the user replies from their Nostr client,
+  choosing how long to stay signed in (2 hours by default, at most 90 days). The signed reply proves npub
+  ownership without revealing the nsec. The text of the reply is not an encryption key and protects nothing else.
+- Tax data (sessions, transactions, classifications, rules) is stored in the operator's Neon Postgres database
+  keyed to their npub. TaxSort does not add its own encryption to it: the operator can read it.
 - Payments are Bitcoin Lightning micropayments — no credit card, no bank, no payment processor surveillance
 - No subscription, no auto-renewal. Pre-fund credits, pay per tool call.
-- Session timeout locks the app; unlocking requires a Secure Courier DM exchange
+- The sign-in times out when the duration they chose runs out; they then sign in again the same way.
+  Log out (in the account menu) ends it sooner.
 - Source code is open (Apache 2.0) and auditable on GitHub
 - Transaction data sent to Claude AI for classification is transient — no npub or identity sent to Anthropic
 - The Privacy page (/privacy) has the full policy with a data storage table"""

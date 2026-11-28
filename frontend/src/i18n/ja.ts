@@ -40,23 +40,13 @@ const ja: Translation = {
   "ui.nav.wallet": "ウォレット",
   "ui.nav.walletTitle": "クレジット残高と Lightning でのチャージ",
   "ui.nav.settings": "設定",
-  "ui.nav.settingsTitle": "自動ロックの時間、共有、このアプリについて",
+  "ui.nav.settingsTitle": "現在のセッション、共有、このアプリについて",
   "ui.nav.privacy": "プライバシー",
   "ui.nav.privacyTitle": "データの守り方",
   "ui.nav.logOut": "ログアウト",
   "ui.nav.profile": "プロフィール",
   "ui.nav.session": "セッション：",
   "ui.nav.collaborators_other": "共同作業者 {{count}} 人",
-
-  "ui.lock.title": "セッションがタイムアウトしました",
-  "ui.lock.pasteNsec": "続けるには、サインインに使った nsec を貼り付けてください。",
-  "ui.lock.enterPassphrase": "続けるには、パスフレーズを入力してください。Nostr の DM でサインインしたときに返信したパスフレーズです。",
-  "ui.lock.passphrasePlaceholder": "パスフレーズ…",
-  "ui.lock.wrongKey": "このブラウザーがサインインに使った鍵ではありません。",
-  "ui.lock.wrongPassphrase": "パスフレーズが違います。",
-  "ui.lock.verifying": "確認中…",
-  "ui.lock.unlock": "ロック解除",
-  "ui.lock.signOut": "サインアウト（もう一度サインインします）",
 
   // ─── views ───
   "views.common.refresh": "更新",
@@ -385,13 +375,6 @@ const ja: Translation = {
   "views.feedback.none": "まだフィードバックはありません。",
 
   "views.settings.title": "設定",
-  "views.settings.timeout": "自動ロック",
-  "views.settings.timeoutIntro": "しばらく操作がないとアプリをロックします。解除にはパスフレーズ（サインインに使ったもの）が必要です。",
-  "views.settings.minutes_other": "{{count}} 分",
-  "views.settings.hour": "1 時間",
-  "views.settings.never": "しない",
-  "views.settings.current": "現在：{{value}}",
-  "views.settings.noTimeout": "ロックしない",
   "views.settings.currentSession": "現在のセッション",
   "views.settings.about": "このアプリについて",
   "views.settings.aboutWhat": "TaxSort MCP：Schedule A と C のための取引分類器",
@@ -481,30 +464,20 @@ TaxSort でのあなたの身元は **Nostr の鍵ペア**です。公開鍵と�
 初めて TaxSort を使うとき、暗号化された Nostr DM のやり取りである **Secure Courier** で、npub があなたのものかを確かめます：
 
 1. TaxSort があなたの npub に Nostr のダイレクトメッセージを送ります
-2. あなたは好きなパスフレーズで返信します
+2. Nostr クライアントから返信し、TaxSort がサインインを覚えておく期間を選びます（指定しなければ 2 時間、最長 90 日）
 3. 返信は**あなたの nsec で署名**されます（Nostr クライアントが自動で行います）
 4. 署名が、nsec を明かすことなく npub があなたのものだと証明します
 
 これは**ゼロ知識による本人証明**です。その npub の秘密鍵を誰かが持っていることはわかりますが、それが誰かは何もわかりません。
 
-### パスフレーズがデータを守る
-確認のときに選んだパスフレーズから、データベースに保存する税務データの暗号鍵を作ります。つまり：
-
-- 取引の内容、金額、分類は保存時に暗号化されます
-- 暗号鍵は*あなたの*パスフレーズから作られます。私たちが選ぶものではありません
-- パスフレーズを忘れると、データは取り戻せません（意図した設計です）
-
 ---
 
-## 自動ロックとロック解除
+## サインインの有効期間
 
-TaxSort は、設定した時間（既定は 15 分）操作がないと自動でロックします。解除するには：
+サインインは、その返信で選んだ期間だけ有効です。期間が切れると TaxSort はあなたの npub での呼び出しに応じなくなり、同じ方法でもう一度サインインするよう求めます。別のロック画面、ロック解除の言葉、パスワードはありません。**ログアウト**すれば、この端末ではその前に終わります。セッション鍵を貼り付けてサインインした場合、その鍵はログアウトするまでこのブラウザーに残ります。
 
-1. TaxSort があなたの npub に Nostr の DM を送ります
-2. あなたは "Approve Unlock" と返信します
-3. 署名付きの返信が、キーボードの前にいるのが今もあなただと証明します
-
-これで、ロックされていない端末に近づいた人が税務データに触れることはできません。解除に必要なのは**あなたの nsec**（Nostr クライアント経由）で、推測されたり肩越しに見られたりするパスワードではありません。
+### これがしないこと
+返信の本文は暗号鍵ではありません。npub があなたのものだと示すだけです。税務データはオペレーターの Neon Postgres データベースに通常の行として保存され、npub によって他の利用者のデータと分けられています。TaxSort は独自の暗号化を加えていないため、オペレーターはそれを読むことができます。クレジット残高とサインインの許可は、オペレーターのサーバーだけが持つ鍵で暗号化されています。
 
 ---
 
@@ -528,11 +501,10 @@ TaxSort は [DPYC™ 社会契約](https://github.com/lonniev/dpyc-community)の
 | データ | 場所 | 暗号化 | 読める人 |
 |------|-------|-----------|-----------------|
 | あなたの npub | Neon Postgres | なし（公開情報） | オペレーター |
-| 確認の状態 | Neon Postgres | なし | オペレーター |
-| パスフレーズのハッシュ | Neon Postgres | 一方向ハッシュ | 誰も読めない |
-| 税務セッション | Neon Postgres | 保存時 | オペレーター + あなた |
-| 取引 | Neon Postgres | 保存時 | オペレーター + あなた |
-| 分類 | Neon Postgres | 保存時 | オペレーター + あなた |
+| サインインの許可（期限まで） | Neon Postgres | 暗号化 | オペレーター |
+| 税務セッション | Neon Postgres | なし（TaxSort は加えない） | オペレーター + あなた |
+| 取引 | Neon Postgres | なし（TaxSort は加えない） | オペレーター + あなた |
+| 分類 | Neon Postgres | なし（TaxSort は加えない） | オペレーター + あなた |
 | クレジット残高 | Neon Postgres | 暗号化 | オペレーター |
 | Lightning の請求書 | BTCPay Server | BTCPay の暗号化 | オペレーター |
 
@@ -547,7 +519,7 @@ TaxSort は [DPYC™ 社会契約](https://github.com/lonniev/dpyc-community)の
 - Anthropic は取引のテキストを短時間だけ処理し、私たちのために保存することはありません
 - Anthropic の[データ保持ポリシー](https://www.anthropic.com/privacy)が適用されます
 - 送るのは必要な情報（日付、内容、金額、口座）だけです
-- あなたの npub、パスフレーズ、あなたを特定できる情報は Anthropic に**送りません**
+- あなたの npub や、あなたを特定できる情報は Anthropic に**送りません**
 
 ---
 
