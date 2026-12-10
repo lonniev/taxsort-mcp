@@ -32,6 +32,12 @@ from tollbooth.proven_npub import DEFAULT_PROVEN_TTL, MAX_PROVEN_TTL, ProofGrant
 import server
 
 RETIRED_TOOLS = ("verify_passphrase", "request_unlock", "check_unlock")
+# tollbooth-dpyc 0.139.0 removed OpenTimestamps ledger notarization.
+RETIRED_NOTARIZATION_TOOLS = (
+    "notarize_ledger",
+    "get_notarization_proof",
+    "list_notarizations",
+)
 SIGN_IN_TOOLS = ("request_npub_proof", "receive_npub_proof", "check_proof_status")
 
 
@@ -101,9 +107,9 @@ def gate(monkeypatch):
     monkeypatch.setattr(rt, "operator_pubkey_hex", lambda: op.public_key.hex())
     monkeypatch.setattr(rt, "proof_grant_revocations", _revocations)
     # Post-call bookkeeping talks to Neon and the Authority; not under test here.
+    # 0.139.0 removed the ledger-notarization hook, so there is nothing to stub.
     monkeypatch.setattr(rt, "fire_and_forget_demand_increment", lambda *a, **k: None)
     monkeypatch.setattr(rt, "fire_and_forget_supply_increment", lambda *a, **k: None)
-    monkeypatch.setattr(rt, "fire_and_forget_notarize_if_stale", lambda *a, **k: None)
     monkeypatch.setattr(rt, "inject_low_balance_warning", _passthrough_warning)
     monkeypatch.setattr(rt, "ledger_cache", _ledger_cache)
 
@@ -233,6 +239,18 @@ async def test_the_sign_in_tools_are_served_and_the_unlock_tools_are_not():
     for capability in RETIRED_TOOLS:
         assert f"taxsort_{capability}" not in names
         assert capability not in {ti.capability for ti in server.TOOL_REGISTRY.values()}
+    for capability in RETIRED_NOTARIZATION_TOOLS:
+        assert f"taxsort_{capability}" not in names
+
+
+def test_the_runtime_has_no_ledger_notarizer():
+    import inspect
+
+    params = inspect.signature(type(server.runtime).__init__).parameters
+    assert "ots_enabled" not in params
+    assert "ots_calendars" not in params
+    assert not hasattr(server.runtime, "fire_and_forget_notarize_if_stale")
+    assert not hasattr(server.runtime, "notarization_status")
 
 
 def test_no_domain_table_is_left_for_the_old_lock():
