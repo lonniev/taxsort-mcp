@@ -15,7 +15,7 @@ export default defineConfig({
       mcpUrl: "https://taxsort-mcp.fastmcp.app/mcp",
       toolPrefix: "taxsort",
       source: "https://github.com/lonniev/taxsort-mcp",
-      registryName: "io.github.lonniev/taxsort-mcp",
+      registryName: "com.tollbooth-dpyc/taxsort-mcp",
       body: "agent-guide.md",
     }),
   ],
