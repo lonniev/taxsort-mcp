@@ -399,12 +399,12 @@ const ja: Translation = {
   "views.profile.input": "入力：",
   "views.profile.output": "出力：",
   "views.profile.cost": "費用：",
-  "views.profile.estimated": "Anthropic の推定費用",
+  "views.profile.estimated": "AI の推定費用",
   "views.profile.tokensAcross": "API 呼び出し {{calls}} 回で {{tokens}} トークン",
   "views.profile.inSats": "sats に換算",
   "views.profile.sats": "{{count}} sats",
   "views.profile.atPrice": "1 BTC ≈ {{price}} として",
-  "views.profile.whyMatters": "<b>なぜ大切か：</b>TaxSort は取引の分類に Claude AI を使っています。オペレーターはこの AI の利用料を Anthropic に支払い、その費用を Tollbooth での Lightning のマイクロペイメントでパトロンに転嫁しています。",
+  "views.profile.whyMatters": "<b>なぜ大切か：</b>TaxSort は取引の分類にモデルルーター（既定は OpenRouter）を使っています。オペレーターはこの AI の利用料を支払い、その費用を Tollbooth での Lightning のマイクロペイメントでパトロンに転嫁しています。",
   "views.profile.transparency": "あなたの通行料クレジットは、AI の実費とオペレーターの経費をまかないます。何に支払っているかがはっきり見えます。隠れた上乗せも、サブスクリプションの罠もありません。",
 
   "views.privacy.body": `# TaxSort プライバシーポリシー
@@ -512,14 +512,14 @@ TaxSort は [DPYC™ 社会契約](https://github.com/lonniev/dpyc-community)の
 
 ---
 
-## Claude AI に送るもの
+## AI に送るもの
 
-分類機能や AI アドバイザーを使うと、取引の内容と金額が分類のために Anthropic の Claude API に送られます。つまり：
+分類機能や AI アドバイザーを使うと、取引の内容と金額が分類のためにモデルルーター（既定は OpenRouter）に送られます。つまり：
 
-- Anthropic は取引のテキストを短時間だけ処理し、私たちのために保存することはありません
-- Anthropic の[データ保持ポリシー](https://www.anthropic.com/privacy)が適用されます
+- ルーターとそれが選ぶモデルは取引のテキストを短時間だけ処理し、私たちのために保存することはありません
+- OpenRouter の[プライバシーポリシー](https://openrouter.ai/privacy)が適用されます
 - 送るのは必要な情報（日付、内容、金額、口座）だけです
-- あなたの npub や、あなたを特定できる情報は Anthropic に**送りません**
+- あなたの npub や、あなたを特定できる情報はモデルルーターに**送りません**
 
 ---
 
@@ -554,9 +554,9 @@ TaxSort のソースコードは公開されています：
 `,
 
   "lib.mcp.unknownError": "不明なエラー",
-  "lib.classify.noKey": "使える Anthropic の API キーがありません。",
+  "lib.classify.noKey": "使える LLM の API キーがありません。",
   "lib.classify.parseFailed": "{{round}} 回目：AI の回答を読み取れませんでした",
-  "lib.classify.outOfCredits": "AI 分類サービスのクレジットが切れました。TaxSort のオペレーターに Anthropic API の残高をチャージするよう依頼してください。",
+  "lib.classify.outOfCredits": "AI 分類サービスのクレジットが切れました。TaxSort のオペレーターにモデルルーター API の残高をチャージするよう依頼してください。",
   "lib.subscriptions.failed": "サブスクリプションのスキャンに失敗しました",
 };
 

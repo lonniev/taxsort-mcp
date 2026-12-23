@@ -8,7 +8,7 @@
 
 ## What It Does
 
-Import bank CSV exports (SoFi, Chase, Schwab, US Bank, PayPal, Coinbase), classify transactions into IRS tax categories using Claude AI, review and override classifications, generate tax summaries grouped by IRS line item, and track API usage costs.
+Import bank CSV exports (SoFi, Chase, Schwab, US Bank, PayPal, Coinbase), classify transactions into IRS tax categories using a model router (OpenRouter by default), review and override classifications, generate tax summaries grouped by IRS line item, and track API usage costs.
 
 ## Tools
 
@@ -100,9 +100,9 @@ Domain tools take the patron's `npub` and nothing else for identity: the connect
 
 | Tool | Description |
 |------|-------------|
-| `report_api_usage` | Report Anthropic API usage from FE classification for cost tracking |
+| `report_api_usage` | Report model-router API usage from FE classification for cost tracking |
 | `get_api_usage_stats` | Get aggregated API usage statistics for cost analysis |
-| `get_anthropic_key` | Get the Anthropic API key for FE-driven classification |
+| `get_llm_key` | Get the model-router API key, base URL, and model for FE-driven classification |
 | `get_github_token` | Get the GitHub token for creating feedback issues |
 | `create_feedback_issue` | Create a GitHub issue for bug reports, feature requests, or feedback |
 | `list_feedback_issues` | List feedback issues submitted by this patron |
@@ -144,7 +144,7 @@ Examples: `<-95` (debits exceeding $95), `[0..10)` (range via two rules), `gte 5
 
 - **Pure MCP** &mdash; no custom REST endpoints. Horizon exposes Streamable HTTP (JSON-RPC 2.0)
 - **Web app** &mdash; `frontend/` (React + Vite on Cloudflare Pages, https://taxsort-app.pages.dev) calls the same MCP tools
-- **One env var** &mdash; `TOLLBOOTH_NOSTR_OPERATOR_NSEC`. Neon database provisioned automatically by Authority. BTCPay, the Anthropic API key and an optional GitHub token (for feedback issues) delivered via Secure Courier
+- **One env var** &mdash; `TOLLBOOTH_NOSTR_OPERATOR_NSEC`. Neon database provisioned automatically by Authority. BTCPay, the model-router API key (`llm_api_key`, OpenRouter by default) and an optional GitHub token (for feedback issues) delivered via Secure Courier. Optional `TOLLBOOTH_LLM_ENDPOINT`, `TOLLBOOTH_LLM_MODEL_WRITER` and `TOLLBOOTH_LLM_MODEL_READER` override the fleet defaults from `tollbooth.llm_route`.
 - **Per-npub isolation** &mdash; each patron's transactions, rules, and sessions are keyed by their Nostr public key
 - **NeonVault** &mdash; all persistence via Neon's HTTP SQL API (httpx, no asyncpg)
 - **Data at rest** &mdash; tax sessions, transactions, classifications and rules are ordinary rows in the operator's Neon schema. TaxSort adds no encryption of its own, so the operator can read them; the wheel encrypts the credit ledger and vaulted credentials with a key derived from the operator's nsec
@@ -171,7 +171,7 @@ The domain schema is created automatically the first time the vault is used.
      "btcpay_host": "https://btcpay.example.com",
      "btcpay_api_key": "...",
      "btcpay_store_id": "...",
-     "anthropic_api_key": "sk-ant-...",
+     "llm_api_key": "sk-or-...",
      "github_token": "(optional) token that can open issues for feedback"
    }
    ```

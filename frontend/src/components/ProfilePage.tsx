@@ -19,13 +19,18 @@ interface UsageResult {
   models: ModelUsage[];
 }
 
-// Anthropic pricing (per 1M tokens, USD)
+// Model-router list prices (per 1M tokens, USD). Unknown slugs use the writer default.
 const MODEL_PRICING: Record<string, { input: number; output: number }> = {
+  "x-ai/grok-4.5": { input: 2, output: 6 },
+  "x-ai/grok-4.3": { input: 1.25, output: 2.5 },
+  "anthropic/claude-sonnet-4": { input: 3, output: 15 },
+  "anthropic/claude-sonnet-4.5": { input: 3, output: 15 },
+  "anthropic/claude-haiku-4.5": { input: 1, output: 5 },
   "claude-sonnet-4-20250514": { input: 3, output: 15 },
   "claude-sonnet-4-6-20250514": { input: 3, output: 15 },
   "claude-haiku-4-5-20251001": { input: 1, output: 5 },
 };
-const DEFAULT_PRICING = { input: 3, output: 15 };
+const DEFAULT_PRICING = { input: 2, output: 6 };
 
 /** The theme chips' words, built at render so they follow the language. */
 const themeLabels = (t: Translate): Record<Theme, ReactNode> => ({

@@ -1,0 +1,1 @@
+- TaxSort now calls the model router (OpenRouter by default) through `tollbooth.llm_route` instead of Anthropic's API directly. The operator secret is `llm_api_key`; deliver an OpenRouter API key via Secure Courier before deploying. The browser classifies through OpenRouter's chat/completions API, and `get_anthropic_key` is now `get_llm_key` with the same frozen tool UUID.

@@ -35,7 +35,7 @@ test("the privacy policy keeps its Markdown links in every language", async () =
   for (const { code } of LANGUAGES) {
     const words = code === "en" ? english : (await import(`../i18n/${code}.ts`)).default;
     const body = words["views.privacy.body"] as string;
-    for (const link of ["https://github.com/lonniev/dpyc-community", "https://www.anthropic.com/privacy", "https://github.com/lonniev/taxsort-mcp"]) {
+    for (const link of ["https://github.com/lonniev/dpyc-community", "https://openrouter.ai/privacy", "https://github.com/lonniev/taxsort-mcp"]) {
       assert.ok(body.includes(`](${link})`), `${code}: ${link}`);
     }
   }

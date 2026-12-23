@@ -37,7 +37,7 @@ from tollbooth.version import resolve_service_version
 def _validate_taxsort_creds(creds: dict[str, str]) -> list[str]:
     """Validate TaxSort operator credentials."""
     errors = validate_btcpay_creds(creds)
-    err = validate_required(creds.get("anthropic_api_key", ""), "anthropic_api_key")
+    err = validate_required(creds.get("llm_api_key", ""), "llm_api_key")
     if err:
         errors.append(err)
     return errors
@@ -118,7 +118,7 @@ CREATE_SHARE_TOKEN_UUID          = "9c250ace-7ea9-5495-93d4-df9c263746d3"
 GET_GITHUB_TOKEN_UUID            = "5532f9d6-a465-5f12-a189-896854f1db68"
 CREATE_FEEDBACK_ISSUE_UUID       = "e9f51d15-a08d-5353-ae04-b508af25572c"
 LIST_FEEDBACK_ISSUES_UUID        = "25e01f2e-2cad-5c33-aa5e-dd363d2074b7"
-GET_ANTHROPIC_KEY_UUID           = "a8d55e58-1163-5277-94b7-1384125cec35"
+GET_LLM_KEY_UUID                 = "a8d55e58-1163-5277-94b7-1384125cec35"
 REPORT_API_USAGE_UUID            = "864e82a2-cf13-5c03-a0f1-6c014ce48f65"
 GET_API_USAGE_STATS_UUID         = "3d10ca59-8279-5c98-af7d-301bf469c6c1"
 SESSION_HEARTBEAT_UUID           = "36d38928-a7b1-5b14-b3ba-edca5ba12027"
@@ -156,8 +156,8 @@ _DOMAIN_TOOLS = [
     ToolIdentity(tool_id=GET_GITHUB_TOKEN_UUID, capability="get_github_token", category="free", title="Get the GitHub token", behavior=READS, intent="Get GitHub token for issue reporting"),
     ToolIdentity(tool_id=CREATE_FEEDBACK_ISSUE_UUID, capability="create_feedback_issue", category="free", title="Send feedback", behavior=CREATES_REMOTE, intent="Create a GitHub issue for feedback"),
     ToolIdentity(tool_id=LIST_FEEDBACK_ISSUES_UUID, capability="list_feedback_issues", category="free", title="List my feedback", behavior=READS_REMOTE, intent="List feedback issues for this patron"),
-    ToolIdentity(tool_id=GET_ANTHROPIC_KEY_UUID, capability="get_anthropic_key", category="free", title="Get the Anthropic key", behavior=READS, intent="Get Anthropic API key for FE classification"),
-    ToolIdentity(tool_id=REPORT_API_USAGE_UUID, capability="report_api_usage", category="free", title="Report API usage", behavior=CREATES, intent="Report Anthropic API usage from FE classification"),
+    ToolIdentity(tool_id=GET_LLM_KEY_UUID, capability="get_llm_key", category="free", title="Get the LLM key", behavior=READS, intent="Get the model-router API key for FE classification"),
+    ToolIdentity(tool_id=REPORT_API_USAGE_UUID, capability="report_api_usage", category="free", title="Report API usage", behavior=CREATES, intent="Report model-router API usage from FE classification"),
     ToolIdentity(tool_id=GET_API_USAGE_STATS_UUID, capability="get_api_usage_stats", category="free", title="Get API usage statistics", behavior=READS, intent="Get aggregated API usage statistics"),
     ToolIdentity(tool_id=SESSION_HEARTBEAT_UUID, capability="session_heartbeat", category="free", title="Session heartbeat", behavior=WRITES, intent="Presence heartbeat — who's active in this session"),
     ToolIdentity(tool_id=ASK_ADVISOR_UUID, capability="ask_advisor", category="free", title="Ask the financial advisor", behavior=READS_REMOTE, intent="Ask the Financial Advisor about TaxSort"),
@@ -175,8 +175,8 @@ runtime = OperatorRuntime(
     tool_registry={**STANDARD_IDENTITIES, **TOOL_REGISTRY},
     operator_credential_template=CredentialTemplate(
         service="taxsort-operator",
-        version=1,
-        description="Operator credentials for BTCPay Lightning and Anthropic AI",
+        version=2,
+        description="Operator credentials for BTCPay Lightning and the model router",
         fields={
             "btcpay_host": FieldSpec(
                 required=True, sensitive=True,
@@ -190,9 +190,9 @@ runtime = OperatorRuntime(
                 required=True, sensitive=True,
                 description="BTCPay Store ID.",
             ),
-            "anthropic_api_key": FieldSpec(
+            "llm_api_key": FieldSpec(
                 required=True, sensitive=True,
-                description="Anthropic API key for Claude AI classification.",
+                description="Model-router API key (OpenRouter by default) for AI classification and the advisors.",
             ),
             "github_token": FieldSpec(
                 required=False, sensitive=True,
@@ -203,7 +203,7 @@ runtime = OperatorRuntime(
     operator_credential_greeting=(
         "Hi \u2014 I'm TaxSort MCP, a Tollbooth service for personal tax "
         "transaction classification. To come online I need your "
-        "BTCPay credentials and Anthropic API key."
+        "BTCPay credentials and a model-router API key (OpenRouter by default)."
     ),
     service_name="TaxSort MCP",
     credential_validator=_validate_taxsort_creds,
@@ -817,17 +817,22 @@ async def get_github_token(
 
 
 @tool
-@runtime.paid_tool(capability_uuid("get_anthropic_key"))
-async def get_anthropic_key(
+@runtime.paid_tool(GET_LLM_KEY_UUID)
+async def get_llm_key(
     npub: PatronNpub = "",
 ) -> dict[str, Any]:
-    """Get the Anthropic API key for FE-driven classification."""
+    """Get the model-router API key, base URL, and model for FE-driven classification.
+
+    The UUID is frozen from this tool's birth as ``get_anthropic_key``; renaming
+    the capability does not change the identity the pricing model keys on.
+    """
     try:
-        creds = await runtime.load_credentials(["anthropic_api_key"])
-        key = creds.get("anthropic_api_key")
+        creds = await runtime.load_credentials(["llm_api_key"])
+        key = creds.get("llm_api_key")
         if key:
-            return {"key": key}
-        return {"key": None, "message": "No Anthropic API key configured. Deliver one via Secure Courier."}
+            from tools.llm import frontend_route
+            return frontend_route(key)
+        return {"key": None, "message": "No LLM API key configured. Deliver one via Secure Courier."}
     except Exception as e:  # noqa: BLE001
         return {"key": None, "error": str(e)}
 
@@ -844,16 +849,16 @@ async def report_api_usage(
     model: str = "",
     npub: PatronNpub = "",
 ) -> dict[str, Any]:
-    """Report Anthropic API usage from FE classification for cost tracking.
+    """Report model-router API usage from FE classification for cost tracking.
 
     Each call records one more usage row.
 
     Args:
         session_id: TaxSort session id (the UUID string create_session returns; list_sessions lists yours).
-        calls: Number of Anthropic API calls in this classification run.
+        calls: Number of model-router API calls in this classification run.
         input_tokens: Total input tokens those calls used.
         output_tokens: Total output tokens those calls used.
-        model: Anthropic model id the run used (e.g. "claude-sonnet-4-20250514").
+        model: Model slug the run used (e.g. "x-ai/grok-4.5" or "anthropic/claude-sonnet-4").
     """
     from tools.usage import report_usage
     return await report_usage(
@@ -945,7 +950,7 @@ async def ask_advisor(
 ) -> dict[str, Any]:
     """Ask the Financial Advisor about using TaxSort.
 
-    The question goes to Anthropic's Claude with a summary of the session's
+    The question goes to the model router with a summary of the session's
     classified totals.
 
     Args:
@@ -970,7 +975,7 @@ async def ask_tax_researcher(
 ) -> dict[str, Any]:
     """Ask the Tax Code Researcher about IRS provisions.
 
-    The question goes to Anthropic's Claude with a summary of the session's
+    The question goes to the model router with a summary of the session's
     classified totals.
 
     Args:

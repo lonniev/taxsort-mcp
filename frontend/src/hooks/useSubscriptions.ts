@@ -2,13 +2,13 @@
  * useSubscriptions — FE-driven subscription/recurring charge detection.
  *
  * Fetches classified transactions from the BE, groups by merchant+amount,
- * detects cadence, and optionally enriches with cancel URLs via Anthropic.
+ * detects cadence, and optionally enriches with cancel URLs via the model router.
  */
 
 import { useState, useCallback } from "react";
-import Anthropic from "@anthropic-ai/sdk";
 import { useToolCall } from "./useMCP";
 import { tr } from "../i18n";
+import { chatComplete, routeFromKeyResult, type LlmRoute } from "../lib/llm";
 
 // ── Types ────────────────────────────────────────────────────────────────
 
@@ -196,7 +196,7 @@ function detectFromTransactions(txns: Transaction[]): Subscription[] {
 
 async function enrichWithCancelUrls(
   subs: Subscription[],
-  apiKey: string,
+  route: LlmRoute,
 ): Promise<Subscription[]> {
   if (!subs.length) return subs;
 
@@ -205,9 +205,7 @@ async function enrichWithCancelUrls(
     .map((s, i) => `${i + 1}. ${s.merchant} ($${s.amount.toFixed(2)}/${s.frequency})`)
     .join("\n");
 
-  const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
-  const message = await client.messages.create({
-    model: "claude-sonnet-4-20250514",
+  const message = await chatComplete(route, {
     max_tokens: 2048,
     system:
       "You are a subscription cancellation researcher. For each merchant, " +
@@ -216,12 +214,10 @@ async function enrichWithCancelUrls(
       "Respond ONLY with a JSON array, no markdown:\n" +
       '[{"idx":N, "service_type":"...", "cancel_url":"https://..." or null, ' +
       '"cancel_method":"website|app|phone|email", "cancel_note":"brief instruction"}]',
-    messages: [
-      { role: "user", content: `Find cancel URLs for these recurring charges:\n${merchantList}` },
-    ],
+    user: `Find cancel URLs for these recurring charges:\n${merchantList}`,
   });
 
-  const text = (message.content[0]?.type === "text" ? message.content[0].text : "[]")
+  const text = (message.text || "[]")
     .replace(/```json/g, "")
     .replace(/```/g, "")
     .trim();
@@ -259,7 +255,7 @@ export function useSubscriptions(sessionId: string | null, npub: string) {
   const [error, setError] = useState<string | null>(null);
 
   const txTool = useToolCall<TxResult>("get_transactions");
-  const keyTool = useToolCall<{ key: string | null }>("get_anthropic_key");
+  const keyTool = useToolCall<{ key: string | null; base_url?: string; model?: string }>("get_llm_key");
 
   const scan = useCallback(async () => {
     if (!sessionId) return;
@@ -299,10 +295,10 @@ export function useSubscriptions(sessionId: string | null, npub: string) {
       if (subs.length > 0) {
         setPhase("enriching");
         const keyResult = await keyTool.invoke({ npub });
-        const apiKey = keyResult?.key;
-        if (apiKey) {
+        const route = routeFromKeyResult(keyResult);
+        if (route) {
           try {
-            await enrichWithCancelUrls(subs, apiKey);
+            await enrichWithCancelUrls(subs, route);
           } catch {
             // Best-effort
           }

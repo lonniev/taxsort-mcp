@@ -1,20 +1,11 @@
 """AI advisors — Financial Advisor and Tax Code Researcher.
 
-Both use the operator's stored Anthropic API key for Claude calls.
+Both use the operator's stored model-router key (``llm_api_key``) and
+``tollbooth.llm_route`` for the OpenRouter call.
 """
 
-import anthropic
-
 from db.neon import fetch
-
-
-async def _get_api_key() -> str | None:
-    from server import runtime
-    try:
-        creds = await runtime.load_credentials(["anthropic_api_key"])
-        return creds.get("anthropic_api_key")
-    except Exception:  # noqa: BLE001
-        return None
+from tools.llm import complete, load_llm_api_key
 
 
 async def _get_session_context(session_id: str) -> str:
@@ -71,7 +62,7 @@ PRIVACY & SECURITY — know this well, users will ask:
 - The sign-in times out when the duration they chose runs out; they then sign in again the same way.
   Log out (in the account menu) ends it sooner.
 - Source code is open (Apache 2.0) and auditable on GitHub
-- Transaction data sent to Claude AI for classification is transient — no npub or identity sent to Anthropic
+- Transaction data sent to the model router for classification is transient — no npub or identity is sent with it
 - The Privacy page (/privacy) has the full policy with a data storage table"""
 
 RESEARCHER_SYSTEM = """You are an IRS Tax Code Researcher. Your role is to look up and quote specific IRS tax code provisions.
@@ -102,34 +93,35 @@ Format citations consistently: IRC §[section]([subsection])([paragraph]).
 When the user asks "Can I deduct X?", cite the specific code section that governs it."""
 
 
+def _history_messages(history: list[dict] | None, question: str) -> list[dict[str, str]]:
+    messages: list[dict[str, str]] = []
+    if history:
+        for h in history[-6:]:  # Keep last 6 turns
+            messages.append({"role": h.get("role", "user"), "content": str(h.get("text", ""))})
+    messages.append({"role": "user", "content": question})
+    return messages
+
+
 async def ask_advisor(
     question: str,
     session_id: str = "",
     history: list[dict] | None = None,
 ) -> dict:
     """Ask the Financial Advisor a question about using TaxSort."""
-    api_key = await _get_api_key()
+    api_key = await load_llm_api_key()
     if not api_key:
-        return {"error": "No Anthropic API key available."}
+        return {"error": "No LLM API key available."}
 
     context = await _get_session_context(session_id)
-
-    messages = []
-    if history:
-        for h in history[-6:]:  # Keep last 6 turns
-            messages.append({"role": h.get("role", "user"), "content": str(h.get("text", ""))})
-    messages.append({"role": "user", "content": question})
-
-    client = anthropic.AsyncAnthropic(api_key=api_key)
-    message = await client.messages.create(
-        model="claude-sonnet-4-20250514",
-        max_tokens=1024,
+    result = await complete(
+        api_key=api_key,
         system=f"{ADVISOR_SYSTEM}\n\n{context}",
-        messages=messages,
+        messages=_history_messages(history, question),
+        max_tokens=1024,
     )
-
-    reply = message.content[0].text if message.content else "No response."
-    return {"role": "advisor", "text": reply}
+    if "error" in result:
+        return result
+    return {"role": "advisor", "text": result.get("text") or "No response."}
 
 
 async def ask_tax_researcher(
@@ -138,25 +130,17 @@ async def ask_tax_researcher(
     history: list[dict] | None = None,
 ) -> dict:
     """Ask the Tax Code Researcher about IRS provisions."""
-    api_key = await _get_api_key()
+    api_key = await load_llm_api_key()
     if not api_key:
-        return {"error": "No Anthropic API key available."}
+        return {"error": "No LLM API key available."}
 
     context = await _get_session_context(session_id)
-
-    messages = []
-    if history:
-        for h in history[-6:]:
-            messages.append({"role": h.get("role", "user"), "content": str(h.get("text", ""))})
-    messages.append({"role": "user", "content": question})
-
-    client = anthropic.AsyncAnthropic(api_key=api_key)
-    message = await client.messages.create(
-        model="claude-sonnet-4-20250514",
-        max_tokens=2048,
+    result = await complete(
+        api_key=api_key,
         system=f"{RESEARCHER_SYSTEM}\n\n{context}",
-        messages=messages,
+        messages=_history_messages(history, question),
+        max_tokens=2048,
     )
-
-    reply = message.content[0].text if message.content else "No response."
-    return {"role": "researcher", "text": reply}
+    if "error" in result:
+        return result
+    return {"role": "researcher", "text": result.get("text") or "No response."}

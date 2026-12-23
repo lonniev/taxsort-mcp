@@ -9,9 +9,9 @@
  */
 
 import { useState, useCallback, useEffect } from "react";
-import Anthropic from "@anthropic-ai/sdk";
 import { callTool } from "@tollbooth-dpyc/web";
 import { tr } from "../i18n";
+import { chatComplete, isUnfundedOrAuthError, routeFromKeyResult } from "../lib/llm";
 
 // ── Category / subcategory lists (mirrored from BE) ──────────────────────
 
@@ -255,10 +255,10 @@ async function _runEngine(
   _setState(s => ({ ...s, phase: "running", classified: 0, errors: [], recentUpdates: [], usage: { ..._emptyUsage } }));
 
   try {
-    // 1. Get API key
-    const keyResult = await mcpCall("get_anthropic_key", { npub }) as { key: string | null } | null;
-    const apiKey = keyResult?.key;
-    if (!apiKey) {
+    // 1. Get the model-router key, base URL, and model
+    const keyResult = await mcpCall("get_llm_key", { npub });
+    const route = routeFromKeyResult(keyResult);
+    if (!route) {
       _setState(s => ({ ...s, phase: "error", errors: [tr("lib.classify.noKey")] }));
       _running = false;
       return;
@@ -330,10 +330,7 @@ async function _runEngine(
       return;
     }
 
-    // 5. Create Anthropic client
-    const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true });
-
-    // 6. Iterative rule generation loop
+    // 5. Iterative rule generation loop
     let prevUnclassified = totalToProcess;
 
     for (let iteration = 0; iteration < MAX_ITERATIONS && !_abort; iteration++) {
@@ -356,30 +353,26 @@ async function _runEngine(
       // Build prompt
       const userMessage = buildRuleGenPrompt(rules, batch, aliasCtx, acctTypeCtx, customCatCtx);
 
-      // Call LLM
-      const message = await client.messages.create({
-        model: "claude-sonnet-4-20250514",
-        max_tokens: 4096,
+      // Call the model router (OpenAI-compatible chat/completions)
+      const message = await chatComplete(route, {
         system: RULE_GEN_SYSTEM,
-        messages: [{ role: "user", content: userMessage }],
+        user: userMessage,
+        max_tokens: 4096,
       });
 
       // Track usage
-      const mu = message.usage;
-      if (mu) {
-        _setState(s => ({
-          ...s,
-          usage: {
-            calls: s.usage.calls + 1,
-            input_tokens: s.usage.input_tokens + (mu.input_tokens ?? 0),
-            output_tokens: s.usage.output_tokens + (mu.output_tokens ?? 0),
-            model: message.model || s.usage.model,
-          },
-        }));
-      }
+      _setState(s => ({
+        ...s,
+        usage: {
+          calls: s.usage.calls + 1,
+          input_tokens: s.usage.input_tokens + message.usage.input_tokens,
+          output_tokens: s.usage.output_tokens + message.usage.output_tokens,
+          model: message.usage.model || s.usage.model,
+        },
+      }));
 
       // Parse rules from response
-      const text = (message.content[0]?.type === "text" ? message.content[0].text : "[]")
+      const text = (message.text || "[]")
         .replace(/```json/g, "").replace(/```/g, "").trim();
 
       let newRules: Array<{
@@ -496,7 +489,7 @@ async function _runEngine(
     const msg = e instanceof Error ? e.message : String(e);
     _setState(s => ({ ...s, phase: "error", errors: [...s.errors, msg] }));
     // Stop on billing/auth errors
-    if (msg.includes("credit balance") || msg.includes("401") || msg.includes("403")) {
+    if (isUnfundedOrAuthError(msg)) {
       _setState(s => ({
         ...s,
         errors: [...s.errors,
