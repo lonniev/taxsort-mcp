@@ -10,7 +10,6 @@
     "test": "node --experimental-strip-types --test 'src/lib/*.test.ts'"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.0.0",
     "@modelcontextprotocol/sdk": "^1.32.1",
     "@tailwindcss/typography": "^0.5.20",
     "@tollbooth-dpyc/web": "4.14.1",

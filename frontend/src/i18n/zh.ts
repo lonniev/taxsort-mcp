@@ -399,12 +399,12 @@ const zh: Translation = {
   "views.profile.input": "输入：",
   "views.profile.output": "输出：",
   "views.profile.cost": "费用：",
-  "views.profile.estimated": "Anthropic 预估费用",
+  "views.profile.estimated": "AI 预估费用",
   "views.profile.tokensAcross": "{{calls}} 次 API 调用，共 {{tokens}} 个 token",
   "views.profile.inSats": "折合 sats",
   "views.profile.sats": "{{count}} sats",
   "views.profile.atPrice": "按约 {{price}}/BTC 计",
-  "views.profile.whyMatters": "<b>为什么重要：</b>TaxSort 用 Claude AI 为交易分类。运营方为这部分 AI 能力向 Anthropic 付费，再通过 Tollbooth 的 Lightning 小额支付把费用转给用户。",
+  "views.profile.whyMatters": "<b>为什么重要：</b>TaxSort 用模型路由（默认 OpenRouter）为交易分类。运营方为这部分 AI 能力付费，再通过 Tollbooth 的 Lightning 小额支付把费用转给用户。",
   "views.profile.transparency": "你的通行额度用于支付 AI 的真实成本加上运营方的开销。你付的每一分钱都看得清清楚楚：没有隐藏加价，没有订阅陷阱。",
 
   "views.privacy.body": `# TaxSort 隐私政策
@@ -512,14 +512,14 @@ TaxSort 是 [DPYC™ 社会契约](https://github.com/lonniev/dpyc-community)的
 
 ---
 
-## 我们发送给 Claude AI 的内容
+## 我们发送给 AI 的内容
 
-当你使用分类功能或 AI 顾问时，你的交易描述和金额会发送到 Anthropic 的 Claude API 进行分类。这意味着：
+当你使用分类功能或 AI 顾问时，你的交易描述和金额会发送到模型路由（默认 OpenRouter）进行分类。这意味着：
 
-- Anthropic 只短暂处理你的交易文本，不会替我们保存
-- 适用 Anthropic 的[数据保留政策](https://www.anthropic.com/privacy)
+- 路由及其所选模型只短暂处理你的交易文本，不会替我们保存
+- 适用 OpenRouter 的[隐私政策](https://openrouter.ai/privacy)
 - 我们只发送必要的上下文（日期、描述、金额、账户）
-- 我们**不会**把你的 npub 或任何能识别你的信息发给 Anthropic
+- 我们**不会**把你的 npub 或任何能识别你的信息发给模型路由
 
 ---
 
@@ -554,9 +554,9 @@ TaxSort 的源代码是公开的：
 `,
 
   "lib.mcp.unknownError": "未知错误",
-  "lib.classify.noKey": "没有可用的 Anthropic API 密钥。",
+  "lib.classify.noKey": "没有可用的 LLM API 密钥。",
   "lib.classify.parseFailed": "第 {{round}} 轮：无法读取 AI 的回答",
-  "lib.classify.outOfCredits": "AI 分类服务的额度已用完。请让 TaxSort 的运营方为其 Anthropic API 余额充值。",
+  "lib.classify.outOfCredits": "AI 分类服务的额度已用完。请让 TaxSort 的运营方为其模型路由 API 余额充值。",
   "lib.subscriptions.failed": "订阅扫描失败",
 };
 

@@ -1,4 +1,4 @@
-"""API usage reporting — track Anthropic costs per patron session."""
+"""API usage reporting — track model-router costs per patron session."""
 
 from db.neon import execute, fetch
 
@@ -11,7 +11,7 @@ async def report_usage(
     output_tokens: int,
     model: str,
 ) -> dict:
-    """Record Anthropic API usage for a classification run."""
+    """Record model-router API usage for a classification run."""
     await execute(
         """INSERT INTO api_usage
            (session_id, npub, calls, input_tokens, output_tokens, model, created_at)

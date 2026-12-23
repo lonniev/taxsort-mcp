@@ -33,16 +33,16 @@ provide tax advice.
 - **CSV import** — bank and brokerage export formats (SoFi, Chase, Schwab,
   US Bank, PayPal, Coinbase, and a generic mapper), with per-account typing
   (bank / card / investment / loan).
-- **AI classification** — Claude proposes an IRS category per transaction;
+- **AI classification** — the model router proposes an IRS category per transaction;
   every proposal can be reviewed and overridden. Classification rules
   (description pattern + optional amount filter) auto-apply to recurring
   payees, and custom categories extend the built-in IRS set.
 - **Summaries** — spending totals grouped by IRS line item.
 - **Subscription detection** — scans imported transactions for recurring
   charges and surfaces cancellation information.
-- **Advisors** — two Claude-backed chats: a financial advisor and a
+- **Advisors** — two model-router chats: a financial advisor and a
   tax-code researcher.
-- **Usage transparency** — Anthropic token spend per model with estimated
+- **Usage transparency** — model-router token spend per model with estimated
   USD cost and the sats equivalent.
 
 All data is keyed to the patron's npub and isolated per patron.

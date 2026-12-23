@@ -20,7 +20,7 @@ configureTollbooth({
   quietTools: [
     "session_heartbeat",
     "get_amount_neighbors",
-    "get_anthropic_key",
+    "get_llm_key",
     "import_csv",
     "get_transactions",
     "get_transactions_paged",

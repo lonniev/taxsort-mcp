@@ -5,7 +5,7 @@
  * Keys are "<area>.<file>.<name>" (areas: ui, views, lib). A `{{name}}` is
  * filled with a word or number; a `<name/>` or `<name>…</name>` is drawn as an
  * element. A translation keeps each one exactly as written and may move it.
- * TaxSort, Tollbooth DPYC, Nostr, npub, nsec, Lightning, Claude, Anthropic,
+ * TaxSort, Tollbooth DPYC, Nostr, npub, nsec, Lightning, OpenRouter, Grok,
  * GitHub, Neon Postgres, BTCPay, bank and card names, and the ™ marks stay as
  * they are. So does everything the IRS names: Schedule A, Schedule C, IRC
  * sections, form and line numbers. The categories and subcategories TaxSort
@@ -435,12 +435,12 @@ export const en = {
   "views.profile.input": "Input:",
   "views.profile.output": "Output:",
   "views.profile.cost": "Cost:",
-  "views.profile.estimated": "Estimated Anthropic cost",
+  "views.profile.estimated": "Estimated AI cost",
   "views.profile.tokensAcross": "{{tokens}} tokens across {{calls}} API calls",
   "views.profile.inSats": "Equivalent in sats",
   "views.profile.sats": "{{count}} sats",
   "views.profile.atPrice": "at ~{{price}}/BTC",
-  "views.profile.whyMatters": "<b>Why this matters:</b> TaxSort uses Claude AI to classify transactions. The operator pays Anthropic for this AI capacity and passes the cost on to patrons through Lightning micropayments at the Tollbooth.",
+  "views.profile.whyMatters": "<b>Why this matters:</b> TaxSort uses a model router (OpenRouter by default) to classify transactions. The operator pays for this AI capacity and passes the cost on to patrons through Lightning micropayments at the Tollbooth.",
   "views.profile.transparency": "Your toll credits cover the real AI cost plus the operator's overhead. You see exactly what you pay for: no hidden margins, no subscription traps.",
 
   // ─── views: Privacy (Markdown) ───
@@ -549,14 +549,14 @@ TaxSort is part of the [DPYC™ Social Contract](https://github.com/lonniev/dpyc
 
 ---
 
-## What We Send to Claude AI
+## What We Send to the AI
 
-When you use Categorize or the AI advisors, your transaction descriptions and amounts go to Anthropic's Claude API to be classified. This means:
+When you use Categorize or the AI advisors, your transaction descriptions and amounts go to the model router (OpenRouter by default) to be classified. This means:
 
-- Anthropic processes your transaction text briefly and does not keep it for us
-- Anthropic's [data retention policy](https://www.anthropic.com/privacy) applies
+- The router and the model it selects process your transaction text briefly and do not keep it for us
+- OpenRouter's [privacy policy](https://openrouter.ai/privacy) applies
 - We send only the context needed (date, description, amount, account)
-- We do **not** send your npub or anything that identifies you to Anthropic
+- We do **not** send your npub or anything that identifies you to the model router
 
 ---
 
@@ -592,9 +592,9 @@ You can check exactly what data is collected, how it is stored and what is sent 
 
   // ─── lib: messages from the background work ───
   "lib.mcp.unknownError": "Unknown error",
-  "lib.classify.noKey": "No Anthropic API key available.",
+  "lib.classify.noKey": "No LLM API key available.",
   "lib.classify.parseFailed": "Round {{round}}: could not read the AI's answer",
-  "lib.classify.outOfCredits": "The AI classification service is out of credits. Please ask the TaxSort operator to top up their Anthropic API balance.",
+  "lib.classify.outOfCredits": "The AI classification service is out of credits. Please ask the TaxSort operator to top up their model-router API balance.",
   "lib.subscriptions.failed": "The subscription scan failed",
 };
 

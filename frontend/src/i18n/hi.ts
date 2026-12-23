@@ -408,12 +408,12 @@ const hi: Translation = {
   "views.profile.input": "इनपुट:",
   "views.profile.output": "आउटपुट:",
   "views.profile.cost": "लागत:",
-  "views.profile.estimated": "Anthropic की अनुमानित लागत",
+  "views.profile.estimated": "AI की अनुमानित लागत",
   "views.profile.tokensAcross": "{{calls}} API कॉल में {{tokens}} टोकन",
   "views.profile.inSats": "sats में बराबर",
   "views.profile.sats": "{{count}} sats",
   "views.profile.atPrice": "लगभग {{price}}/BTC के भाव पर",
-  "views.profile.whyMatters": "<b>यह क्यों मायने रखता है:</b> TaxSort लेनदेन को वर्गीकृत करने के लिए Claude AI का इस्तेमाल करता है। ऑपरेटर इस AI क्षमता के लिए Anthropic को भुगतान करता है और Tollbooth पर Lightning सूक्ष्म भुगतानों के ज़रिए यह लागत संरक्षकों तक पहुँचाता है।",
+  "views.profile.whyMatters": "<b>यह क्यों मायने रखता है:</b> TaxSort लेनदेन को वर्गीकृत करने के लिए मॉडल राउटर (डिफ़ॉल्ट रूप से OpenRouter) का इस्तेमाल करता है। ऑपरेटर इस AI क्षमता के लिए भुगतान करता है और Tollbooth पर Lightning सूक्ष्म भुगतानों के ज़रिए यह लागत संरक्षकों तक पहुँचाता है।",
   "views.profile.transparency": "आपके टोल क्रेडिट AI की असली लागत और ऑपरेटर के ख़र्च को पूरा करते हैं। आप ठीक-ठीक देखते हैं कि किस चीज़ के पैसे दे रहे हैं: कोई छिपा मुनाफ़ा नहीं, कोई सब्सक्रिप्शन का जाल नहीं।",
 
   "views.privacy.body": `# TaxSort गोपनीयता नीति
@@ -521,14 +521,14 @@ TaxSort [DPYC™ सामाजिक अनुबंध](https://github.com/lo
 
 ---
 
-## हम Claude AI को क्या भेजते हैं
+## हम AI को क्या भेजते हैं
 
-जब आप श्रेणी देने की सुविधा या AI सलाहकारों का इस्तेमाल करते हैं, तो आपके लेनदेन के विवरण और राशियाँ वर्गीकरण के लिए Anthropic के Claude API को जाती हैं। इसका मतलब:
+जब आप श्रेणी देने की सुविधा या AI सलाहकारों का इस्तेमाल करते हैं, तो आपके लेनदेन के विवरण और राशियाँ वर्गीकरण के लिए मॉडल राउटर (डिफ़ॉल्ट रूप से OpenRouter) को जाती हैं। इसका मतलब:
 
-- Anthropic आपके लेनदेन का पाठ थोड़ी देर के लिए प्रोसेस करता है और उसे हमारे लिए नहीं रखता
-- Anthropic की [डेटा प्रतिधारण नीति](https://www.anthropic.com/privacy) लागू होती है
+- राउटर और वह मॉडल जिसे वह चुनता है, आपके लेनदेन का पाठ थोड़ी देर के लिए प्रोसेस करते हैं और उसे हमारे लिए नहीं रखते
+- OpenRouter की [गोपनीयता नीति](https://openrouter.ai/privacy) लागू होती है
 - हम सिर्फ़ ज़रूरी संदर्भ भेजते हैं (तारीख, विवरण, राशि, खाता)
-- हम आपका npub या आपकी पहचान बताने वाली कोई भी चीज़ Anthropic को **नहीं** भेजते
+- हम आपका npub या आपकी पहचान बताने वाली कोई भी चीज़ मॉडल राउटर को **नहीं** भेजते
 
 ---
 
@@ -563,9 +563,9 @@ TaxSort का सोर्स कोड खुला है:
 `,
 
   "lib.mcp.unknownError": "अज्ञात त्रुटि",
-  "lib.classify.noKey": "कोई Anthropic API कुंजी उपलब्ध नहीं है।",
+  "lib.classify.noKey": "कोई LLM API कुंजी उपलब्ध नहीं है।",
   "lib.classify.parseFailed": "दौर {{round}}: AI का जवाब पढ़ा नहीं जा सका",
-  "lib.classify.outOfCredits": "AI वर्गीकरण सेवा के क्रेडिट ख़त्म हो गए हैं। कृपया TaxSort के ऑपरेटर से अपना Anthropic API बैलेंस टॉप अप करने को कहें।",
+  "lib.classify.outOfCredits": "AI वर्गीकरण सेवा के क्रेडिट ख़त्म हो गए हैं। कृपया TaxSort के ऑपरेटर से मॉडल-राउटर API बैलेंस टॉप अप करने को कहें।",
   "lib.subscriptions.failed": "सब्सक्रिप्शन स्कैन विफल रहा",
 };
 

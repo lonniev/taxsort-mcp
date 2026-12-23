@@ -417,12 +417,12 @@ const es: Translation = {
   "views.profile.input": "Entrada:",
   "views.profile.output": "Salida:",
   "views.profile.cost": "Costo:",
-  "views.profile.estimated": "Costo estimado de Anthropic",
+  "views.profile.estimated": "Costo estimado de la IA",
   "views.profile.tokensAcross": "{{tokens}} tokens en {{calls}} llamadas a la API",
   "views.profile.inSats": "Equivalente en sats",
   "views.profile.sats": "{{count}} sats",
   "views.profile.atPrice": "a unos {{price}}/BTC",
-  "views.profile.whyMatters": "<b>Por qué importa:</b> TaxSort usa Claude AI para clasificar las transacciones. El operador le paga a Anthropic esta capacidad de IA y traslada el costo a los patrones mediante micropagos Lightning en el Tollbooth.",
+  "views.profile.whyMatters": "<b>Por qué importa:</b> TaxSort usa un enrutador de modelos (OpenRouter por defecto) para clasificar las transacciones. El operador paga esta capacidad de IA y traslada el costo a los patrones mediante micropagos Lightning en el Tollbooth.",
   "views.profile.transparency": "Tus créditos de peaje cubren el costo real de la IA más los gastos del operador. Ves exactamente lo que pagas: sin márgenes ocultos, sin trampas de suscripción.",
 
   "views.privacy.body": `# Política de privacidad de TaxSort
@@ -530,14 +530,14 @@ TaxSort forma parte del [Contrato Social DPYC™](https://github.com/lonniev/dpy
 
 ---
 
-## Lo que enviamos a Claude AI
+## Lo que enviamos a la IA
 
-Cuando usas Categorizar o los asesores de IA, las descripciones e importes de tus transacciones van a la API Claude de Anthropic para clasificarse. Esto significa:
+Cuando usas Categorizar o los asesores de IA, las descripciones e importes de tus transacciones van al enrutador de modelos (OpenRouter por defecto) para clasificarse. Esto significa:
 
-- Anthropic procesa el texto de tus transacciones de forma breve y no lo guarda para nosotros
-- Se aplica la [política de conservación de datos](https://www.anthropic.com/privacy) de Anthropic
+- El enrutador y el modelo que elige procesan el texto de tus transacciones de forma breve y no lo guardan para nosotros
+- Se aplica la [política de privacidad](https://openrouter.ai/privacy) de OpenRouter
 - Solo enviamos el contexto necesario (fecha, descripción, importe, cuenta)
-- **No** enviamos a Anthropic tu npub ni nada que te identifique
+- **No** enviamos al enrutador de modelos tu npub ni nada que te identifique
 
 ---
 
@@ -572,9 +572,9 @@ Puedes comprobar exactamente qué datos se recogen, cómo se guardan y qué se e
 `,
 
   "lib.mcp.unknownError": "Error desconocido",
-  "lib.classify.noKey": "No hay clave de API de Anthropic disponible.",
+  "lib.classify.noKey": "No hay clave de API del modelo disponible.",
   "lib.classify.parseFailed": "Ronda {{round}}: no se pudo leer la respuesta de la IA",
-  "lib.classify.outOfCredits": "El servicio de clasificación por IA se quedó sin créditos. Pide al operador de TaxSort que recargue su saldo de la API de Anthropic.",
+  "lib.classify.outOfCredits": "El servicio de clasificación por IA se quedó sin créditos. Pide al operador de TaxSort que recargue su saldo de la API del enrutador de modelos.",
   "lib.subscriptions.failed": "El análisis de suscripciones falló",
 };
 
