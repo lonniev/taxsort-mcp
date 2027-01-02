@@ -1,18 +1,19 @@
 """Domain DB access via the OperatorRuntime's NeonVault.
 
-Tables are schema-qualified using vault._t().
+The SDK's ``NeonPersistence`` gets the vault, runs ``_ensure_domain_schema``
+once before any query, and schema-qualifies bare table names. This module
+supplies TaxSort's DDL and table names.
 """
 
 from __future__ import annotations
 
 import logging
-import re
 from typing import Any
+
+from tollbooth.neon_persistence import NeonPersistence
 
 logger = logging.getLogger(__name__)
 
-_vault: Any = None
-_schema_done: bool = False
 _DOMAIN_TABLES = {
     "sessions": "tax_sessions",
     "raw_transactions": "tax_raw_transactions",
@@ -27,32 +28,10 @@ _DOMAIN_TABLES = {
 }
 
 
-async def _get_vault() -> Any:
-    global _vault, _schema_done
-    if _vault is None:
-        from server import runtime
-        _vault = await runtime.vault()
-        logger.info("Vault obtained, schema_prefix=%s", getattr(_vault, "_schema_prefix", ""))
-    if not _schema_done:
-        _schema_done = True
-        try:
-            await _ensure_domain_schema(_vault)
-            logger.info("Domain schema ensured")
-        except Exception as e:  # noqa: BLE001
-            logger.error("Domain schema init failed: %s", e)
-            _schema_done = False
-    return _vault
+async def _obtain_vault() -> Any:
+    from server import runtime  # deferred: server imports the tools that import this
 
-
-def _qualify(query: str) -> str:
-    """Replace bare domain table names with schema-qualified renamed versions."""
-    if not _vault:
-        return query
-    prefix = getattr(_vault, "_schema_prefix", "")
-    q = query
-    for bare, renamed in _DOMAIN_TABLES.items():
-        q = re.sub(rf'(?<![.\w]){bare}(?=[\s(,;)]|$)', f"{prefix}{renamed}", q)
-    return q
+    return await runtime.vault()
 
 
 async def _ensure_domain_schema(vault: Any) -> None:
@@ -221,25 +200,13 @@ async def _drop_retired_tables(vault: Any) -> dict[str, int | None]:
     return dropped
 
 
-async def execute(query: str, *args: Any) -> dict:
-    v = await _get_vault()
-    q = _qualify(query)
-    logger.debug("execute: %s | args=%s", q[:150], list(args)[:3])
-    return await v._execute(q, list(args))
+_db = NeonPersistence(
+    _obtain_vault,
+    ensure_domain_schema=_ensure_domain_schema,
+    domain_tables=_DOMAIN_TABLES,
+)
 
-
-async def fetch(query: str, *args: Any) -> list[dict]:
-    result = await execute(query, *args)
-    return result.get("rows", [])
-
-
-async def fetchrow(query: str, *args: Any) -> dict | None:
-    rows = await fetch(query, *args)
-    return rows[0] if rows else None
-
-
-async def executemany(query: str, args_list: list) -> None:
-    v = await _get_vault()
-    q = _qualify(query)
-    for args in args_list:
-        await v._execute(q, list(args))
+execute = _db.execute
+fetch = _db.fetch
+fetchrow = _db.fetchrow
+executemany = _db.executemany
